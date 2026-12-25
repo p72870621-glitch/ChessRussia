@@ -25,10 +25,6 @@
             margin: 15px auto;
             touch-action: none;
         }
-        #board img {
-            width: 100% !important;
-            height: 100% !important;
-        }
         .status {
             margin: 12px 0;
             font-size: 18px;
@@ -66,50 +62,18 @@
     <script src="chessboard-1.0.0.min.js"></script>
     <script src="chess.min.js"></script>
     <script>
-        function makePieceCanvas(piece) {
-            const canvas = document.createElement('canvas');
-            canvas.width = 100;
-            canvas.height = 100;
-            const ctx = canvas.getContext('2d');
-
-            const isWhite = piece[0] === 'w';
-            const symbols = {
-                wK: '♔', wQ: '♕', wR: '♖', wB: '♗', wN: '♘', wP: '♙',
-                bK: '♚', bQ: '♛', bR: '♜', bB: '♝', bN: '♞', bP: '♟'
-            };
-
-            ctx.font = 'bold 84px serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-
-            if (isWhite) {
-                ctx.fillStyle = '#ffffff';
-                ctx.strokeStyle = '#000000';
-                ctx.lineWidth = 4;
-                ctx.strokeText(symbols[piece], 50, 54);
-                ctx.fillText(symbols[piece], 50, 54);
-            } else {
-                ctx.fillStyle = '#111111';
-                ctx.strokeStyle = '#ffffff';
-                ctx.lineWidth = 2.5;
-                ctx.strokeText(symbols[piece], 50, 54);
-                ctx.fillText(symbols[piece], 50, 54);
-            }
-
-            return canvas.toDataURL('image/png');
-        }
-
         const game = new Chess();
-        const board = Chessboard('board', {
-            draggable: true,
-            position: 'start',
-            onDrop: onDrop,
-            pieceTheme: function(piece) {
-                return makePieceCanvas(piece);
-            }
-        });
 
-        window.addEventListener('resize', board.resize);
+        function onDragStart(source, piece) {
+            // Запрещаем двигать фигуры после окончания партии
+            if (game.game_over()) return false;
+
+            // Разрешаем брать только фигуры того цвета, чей сейчас ход
+            if ((game.turn() === 'w' && piece.search(/^b/) !== -1) ||
+                (game.turn() === 'b' && piece.search(/^w/) !== -1)) {
+                return false;
+            }
+        }
 
         function onDrop(source, target) {
             const move = game.move({
@@ -123,10 +87,9 @@
             updateStatus();
         }
 
-        function resetGame() {
-            game.reset();
-            board.start();
-            updateStatus();
+        // Обновляем доску после завершения анимации (нужно для рокировки и взятия на проходе)
+        function onSnapEnd() {
+            board.position(game.fen());
         }
 
         function updateStatus() {
@@ -141,6 +104,23 @@
             }
             document.getElementById('status').textContent = status;
         }
+
+        function resetGame() {
+            game.reset();
+            board.start();
+            updateStatus();
+        }
+
+        const board = Chessboard('board', {
+            draggable: true,
+            position: 'start',
+            onDragStart: onDragStart,
+            onDrop: onDrop,
+            onSnapEnd: onSnapEnd,
+            pieceTheme: 'https://chessboardjs.com{piece}.png'
+        });
+
+        window.addEventListener('resize', board.resize);
     </script>
 </body>
 </html>
