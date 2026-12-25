@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ChessRussia — Играть</title>
-    <link rel="stylesheet" href="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.css">
+    <link rel="stylesheet" href="chessboard-1.0.0.min.css">
     <style>
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -18,6 +18,7 @@
         #board {
             width: 320px;
             margin: 20px auto;
+            touch-action: none;
         }
         .status {
             margin: 15px 0;
@@ -25,7 +26,7 @@
             font-weight: bold;
             color: #81b64c;
         }
-               .btn {
+        .btn {
             display: inline-block;
             background: #81b64c;
             color: #000;
@@ -36,10 +37,10 @@
             margin: 5px;
             border: none;
             cursor: pointer;
-            font-size: 16px;      /* одинаковый размер шрифта */
-            font-family: inherit; /* одинаковый шрифт */
-            line-height: 1.2;     /* одинаковая высота строки */
-        } 
+            font-size: 16px;
+            font-family: inherit;
+            line-height: 1.2;
+        }
         .btn:hover { background: #6a9c3a; }
     </style>
 </head>
@@ -49,19 +50,36 @@
     <div class="status" id="status">Ход белых</div>
     <div id="board"></div>
 
-    <button class="btn" onclick="game.reset()">Новая игра</button>
+    <button class="btn" onclick="resetGame()">Новая игра</button>
     <a href="index.html" class="btn">На главную</a>
 
-    <script src="https://unpkg.com/jquery@3.6.0/dist/jquery.min.js"></script>
-    <script src="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"></script>
-    <script src="https://unpkg.com/chess.js@0.13.4/chess.min.js"></script>
+    <script src="jquery-3.6.0.min.js"></script>
+    <script src="chessboard-1.0.0.min.js"></script>
+    <script src="chess.min.js"></script>
     <script>
+        const pieceUrls = {
+            wK: 'https://wikimedia.org',
+            wQ: 'https://wikimedia.org',
+            wR: 'https://wikimedia.org',
+            wB: 'https://wikimedia.org',
+            wN: 'https://wikimedia.org',
+            wP: 'https://wikimedia.org',
+            bK: 'https://wikimedia.org',
+            bQ: 'https://wikimedia.org',
+            bR: 'https://wikimedia.org',
+            bB: 'https://wikimedia.org',
+            bN: 'https://wikimedia.org',
+            bP: 'https://wikimedia.org'
+        };
+
         const game = new Chess();
         const board = Chessboard('board', {
             draggable: true,
             position: 'start',
             onDrop: onDrop,
-            pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png'
+            pieceTheme: function(piece) {
+                return pieceUrls[piece];
+            }
         });
 
         function onDrop(source, target) {
@@ -73,6 +91,12 @@
 
             if (move === null) return 'snapback';
 
+            updateStatus();
+        }
+
+        function resetGame() {
+            game.reset();
+            board.start();
             updateStatus();
         }
 
