@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChessRussia — Играть</title>
+    <link rel="stylesheet" href="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.css">
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #121212;
+            color: #e0e0e0;
+            margin: 0;
+            padding: 20px;
+            text-align: center;
+        }
+        h1 { color: #81b64c; }
+        #board {
+            width: 320px;
+            margin: 20px auto;
+        }
+        .status {
+            margin: 15px 0;
+            font-size: 18px;
+            font-weight: bold;
+            color: #81b64c;
+        }
+        .btn {
+            display: inline-block;
+            background: #81b64c;
+            color: #000;
+            text-decoration: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-weight: bold;
+            margin: 5px;
+            border: none;
+            cursor: pointer;
+        }
+        .btn:hover { background: #6a9c3a; }
+    </style>
+</head>
+<body>
+
+    <h1>♟ Играть в шахматы</h1>
+    <div class="status" id="status">Ход белых</div>
+    <div id="board"></div>
+
+    <button class="btn" onclick="game.reset()">Новая игра</button>
+    <a href="index.html" class="btn">На главную</a>
+
+    <script src="https://unpkg.com/jquery@3.6.0/dist/jquery.min.js"></script>
+    <script src="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"></script>
+    <script src="https://unpkg.com/chess.js@0.13.4/chess.min.js"></script>
+    <script>
+        const game = new Chess();
+        const board = Chessboard('board', {
+            draggable: true,
+            position: 'start',
+            onDrop: onDrop,
+            pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png'
+        });
+
+        function onDrop(source, target) {
+            const move = game.move({
+                from: source,
+                to: target,
+                promotion: 'q'
+            });
+
+            if (move === null) return 'snapback';
+
+            updateStatus();
+        }
+
+        function updateStatus() {
+            let status = '';
+            if (game.in_checkmate()) {
+                status = 'Мат! Победили ' + (game.turn() === 'w' ? 'чёрные' : 'белые');
+            } else if (game.in_draw()) {
+                status = 'Ничья';
+            } else {
+                status = 'Ход ' + (game.turn() === 'w' ? 'белых' : 'чёрных');
+                if (game.in_check()) status += ' (шах!)';
+            }
+            document.getElementById('status').textContent = status;
+        }
+    </script>
+</body>
+</html>
