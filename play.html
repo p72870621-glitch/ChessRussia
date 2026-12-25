@@ -11,17 +11,26 @@
             background: #121212;
             color: #e0e0e0;
             margin: 0;
-            padding: 20px;
+            padding: 15px 10px;
             text-align: center;
         }
-        h1 { color: #81b64c; }
+        h1 { 
+            color: #81b64c; 
+            font-size: 26px;
+            margin-bottom: 10px;
+        }
         #board {
-            width: 320px;
-            margin: 20px auto;
+            width: 94vw;
+            max-width: 480px;
+            margin: 15px auto;
             touch-action: none;
         }
+        #board img {
+            width: 100% !important;
+            height: 100% !important;
+        }
         .status {
-            margin: 15px 0;
+            margin: 12px 0;
             font-size: 18px;
             font-weight: bold;
             color: #81b64c;
@@ -31,10 +40,10 @@
             background: #81b64c;
             color: #000;
             text-decoration: none;
-            padding: 10px 20px;
+            padding: 12px 22px;
             border-radius: 6px;
             font-weight: bold;
-            margin: 5px;
+            margin: 6px;
             border: none;
             cursor: pointer;
             font-size: 16px;
@@ -59,8 +68,8 @@
     <script>
         function makePieceCanvas(piece) {
             const canvas = document.createElement('canvas');
-            canvas.width = 80;
-            canvas.height = 80;
+            canvas.width = 100;
+            canvas.height = 100;
             const ctx = canvas.getContext('2d');
 
             const isWhite = piece[0] === 'w';
@@ -69,22 +78,22 @@
                 bK: '♚', bQ: '♛', bR: '♜', bB: '♝', bN: '♞', bP: '♟'
             };
 
-            ctx.font = 'bold 58px serif';
+            ctx.font = 'bold 84px serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
 
             if (isWhite) {
                 ctx.fillStyle = '#ffffff';
                 ctx.strokeStyle = '#000000';
-                ctx.lineWidth = 3;
-                ctx.strokeText(symbols[piece], 40, 44);
-                ctx.fillText(symbols[piece], 40, 44);
+                ctx.lineWidth = 4;
+                ctx.strokeText(symbols[piece], 50, 54);
+                ctx.fillText(symbols[piece], 50, 54);
             } else {
                 ctx.fillStyle = '#111111';
                 ctx.strokeStyle = '#ffffff';
-                ctx.lineWidth = 2;
-                ctx.strokeText(symbols[piece], 40, 44);
-                ctx.fillText(symbols[piece], 40, 44);
+                ctx.lineWidth = 2.5;
+                ctx.strokeText(symbols[piece], 50, 54);
+                ctx.fillText(symbols[piece], 50, 54);
             }
 
             return canvas.toDataURL('image/png');
@@ -99,6 +108,8 @@
                 return makePieceCanvas(piece);
             }
         });
+
+        window.addEventListener('resize', board.resize);
 
         function onDrop(source, target) {
             const move = game.move({
