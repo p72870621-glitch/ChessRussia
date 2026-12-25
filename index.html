@@ -44,7 +44,7 @@
             background: #161616;
             flex-wrap: wrap;
         }
-        nav a {
+        nav button, nav a {
             color: var(--text);
             text-decoration: none;
             padding: 8px 16px;
@@ -52,8 +52,16 @@
             background: var(--card);
             font-size: 14px;
             border: 1px solid #333;
+            cursor: pointer;
+            font-family: inherit;
         }
-        nav a:hover {
+        nav button.active {
+            background: var(--accent);
+            color: #000;
+            border-color: var(--accent);
+            font-weight: bold;
+        }
+        nav button:hover, nav a:hover {
             background: var(--accent);
             color: #000;
             border-color: var(--accent);
@@ -62,6 +70,12 @@
             max-width: 800px;
             margin: 0 auto;
             padding: 20px;
+        }
+        .section {
+            display: none;
+        }
+        .section.active {
+            display: block;
         }
         .card {
             background: var(--card);
@@ -115,38 +129,54 @@
 </header>
 
 <nav>
-    <a href="#tasks">Задачи дня</a>
-    <a href="#openings">Дебюты</a>
-    <a href="#about">О проекте</a>
+    <button onclick="showTab('tasks')" id="btn-tasks">Задачи дня</button>
+    <button onclick="showTab('openings')" id="btn-openings">Дебюты</button>
+    <button onclick="showTab('about')" id="btn-about">О проекте</button>
     <a href="https://www.reddit.com/r/ChessRussia/" target="_blank">Reddit</a>
 </nav>
 
 <main>
-    <div class="card" id="tasks">
-        <span class="tag">Тактика</span>
-        <h2>Задача дня: Мат в 6</h2>
-        <p>Авторская композиция. Чёрные начинают и матуют. Любой ход без шаха — мат или ничья белым.</p>
-        <a href="https://www.reddit.com/r/ChessRussia/" class="btn">Обсудить в сабреддите</a>
+    <div id="tasks" class="section">
+        <div class="card">
+            <span class="tag">Тактика</span>
+            <h2>Задача дня: Мат в 6</h2>
+            <p>Авторская композиция. Чёрные начинают и матуют. Любой ход без шаха — мат или ничья белым.</p>
+            <a href="https://www.reddit.com/r/ChessRussia/" class="btn">Обсудить в сабреддите</a>
+        </div>
     </div>
 
-    <div class="card" id="openings">
-        <span class="tag">Дебют</span>
-        <h2>Сицилианская защита</h2>
-        <p>Острый дебют, где чёрные борются за инициативу с первых ходов. Разбор вариантов и типичных ловушек.</p>
-        <a href="#" class="btn">Читать разбор (скоро)</a>
+    <div id="openings" class="section">
+        <div class="card">
+            <span class="tag">Дебют</span>
+            <h2>Сицилианская защита</h2>
+            <p>Острый дебют, где чёрные борются за инициативу с первых ходов. Разбор вариантов и типичных ловушек.</p>
+            <a href="#" class="btn">Читать разбор (скоро)</a>
+        </div>
     </div>
 
-    <div class="card" id="about">
-        <span class="tag">О проекте</span>
-        <h2>ChessRussia</h2>
-        <p>Мы собираем авторские задачи, разбираем дебюты и помогаем узнавать новое в шахматах. Присоединяйся к сообществу!</p>
-        <a href="https://www.reddit.com/r/ChessRussia/" class="btn">Перейти на Reddit</a>
+    <div id="about" class="section">
+        <div class="card">
+            <span class="tag">О проекте</span>
+            <h2>ChessRussia</h2>
+            <p>Мы собираем авторские задачи, разбираем дебюты и помогаем узнавать новое в шахматах. Присоединяйся к сообществу!</p>
+            <a href="https://www.reddit.com/r/ChessRussia/" class="btn">Перейти на Reddit</a>
+        </div>
     </div>
 </main>
 
 <footer>
     © 2026 ChessRussia. Сделано энтузиастами.
 </footer>
+
+<script>
+    function showTab(tab) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.getElementById(tab).classList.add('active');
+        document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+        document.getElementById('btn-' + tab).classList.add('active');
+    }
+    showTab('tasks');
+</script>
 
 </body>
 </html>
