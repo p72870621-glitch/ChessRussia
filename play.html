@@ -65,10 +65,7 @@
         const game = new Chess();
 
         function onDragStart(source, piece) {
-            // Запрещаем двигать фигуры после окончания партии
             if (game.game_over()) return false;
-
-            // Разрешаем брать только фигуры того цвета, чей сейчас ход
             if ((game.turn() === 'w' && piece.search(/^b/) !== -1) ||
                 (game.turn() === 'b' && piece.search(/^w/) !== -1)) {
                 return false;
@@ -87,7 +84,6 @@
             updateStatus();
         }
 
-        // Обновляем доску после завершения анимации (нужно для рокировки и взятия на проходе)
         function onSnapEnd() {
             board.position(game.fen());
         }
@@ -111,13 +107,17 @@
             updateStatus();
         }
 
+        const cdnPath = ['https:/', 'cdn.jsdelivr.net', 'gh', 'oakmac', 'chessboardjs@master', 'website', 'img', 'chesspieces', 'wikipedia'].join('/');
+
         const board = Chessboard('board', {
             draggable: true,
             position: 'start',
             onDragStart: onDragStart,
             onDrop: onDrop,
             onSnapEnd: onSnapEnd,
-            pieceTheme: 'https://chessboardjs.com{piece}.png'
+            pieceTheme: function(piece) {
+                return cdnPath + '/' + piece + '.png';
+            }
         });
 
         window.addEventListener('resize', board.resize);
