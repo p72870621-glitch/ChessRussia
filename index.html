@@ -26,16 +26,8 @@
             text-align: center;
             border-bottom: 2px solid var(--accent);
         }
-        header h1 {
-            margin: 0;
-            color: var(--accent);
-            font-size: 24px;
-        }
-        header p {
-            margin: 5px 0 0;
-            font-size: 14px;
-            color: #aaa;
-        }
+        header h1 { margin: 0; color: var(--accent); font-size: 24px; }
+        header p { margin: 5px 0 0; font-size: 14px; color: #aaa; }
         nav {
             display: flex;
             justify-content: center;
@@ -55,28 +47,15 @@
             cursor: pointer;
             font-family: inherit;
         }
-        nav button.active {
-            background: var(--accent);
-            color: #000;
-            border-color: var(--accent);
-            font-weight: bold;
-        }
-        nav button:hover, nav a:hover {
+        nav button.active, nav button:hover, nav a:hover {
             background: var(--accent);
             color: #000;
             border-color: var(--accent);
         }
-        main {
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 20px;
-        }
-        .section {
-            display: none;
-        }
-        .section.active {
-            display: block;
-        }
+        nav button.active { font-weight: bold; }
+        main { max-width: 800px; margin: 0 auto; padding: 20px; }
+        .section { display: none; }
+        .section.active { display: block; }
         .card {
             background: var(--card);
             border-radius: 10px;
@@ -84,11 +63,7 @@
             margin-bottom: 20px;
             border: 1px solid #2a2a2a;
         }
-        .card h2 {
-            margin-top: 0;
-            color: var(--accent);
-            font-size: 20px;
-        }
+        .card h2 { margin-top: 0; color: var(--accent); font-size: 20px; }
         .tag {
             display: inline-block;
             background: #333;
@@ -107,10 +82,23 @@
             border-radius: 6px;
             font-weight: bold;
             margin-top: 10px;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-family: inherit;
         }
-        .btn:hover {
-            background: var(--accent-hover);
+        .btn:hover { background: var(--accent-hover); }
+        
+        .details-content {
+            display: none;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #333;
         }
+        .details-content.open { display: block; }
+        .details-content h3 { color: var(--accent); font-size: 16px; margin: 15px 0 5px; }
+        .details-content p { margin: 5px 0 10px; font-size: 14px; color: #ccc; }
+
         footer {
             text-align: center;
             padding: 20px;
@@ -136,6 +124,7 @@
 </nav>
 
 <main>
+    <!-- ВКЛАДКА ЗАДАЧИ -->
     <div id="tasks" class="section">
         <div class="card">
             <span class="tag">Тактика</span>
@@ -145,15 +134,36 @@
         </div>
     </div>
 
+    <!-- ВКЛАДКА ДЕБЮТЫ -->
     <div id="openings" class="section">
+        
+        <!-- КАРТОЧКА 1: Сицилианская защита (шаблон) -->
         <div class="card">
             <span class="tag">Дебют</span>
             <h2>Сицилианская защита</h2>
             <p>Острый дебют, где чёрные борются за инициативу с первых ходов. Разбор вариантов и типичных ловушек.</p>
-            <a href="#" class="btn">Читать разбор (скоро)</a>
+            
+            <button class="btn" onclick="toggleDetails(this)">Читать разбор</button>
+            
+            <div class="details-content">
+                <h3>История дебюта</h3>
+                <p>Сицилианская защита известна с XVI века, но массовую популярность получила в XX веке. Название происходит от итальянской провинции Сицилия. Впервые серьёзно проанализирована в XVIII веке, а в XX веке стала одним из самых популярных ответов на 1.e4.</p>
+                
+                <h3>Зачем он нужен</h3>
+                <p>Чёрные сразу борются за инициативу и несимметричную игру. В отличие от симметричных ответов (например, 1...e5), сицилианка позволяет чёрным создать контригру на ферзевом фланге, жертвуя пространством в центре.</p>
+                
+                <h3>Основные идеи</h3>
+                <p><strong>1.e4 c5</strong> — классический ход. Чёрные стремятся разменять пешку d и получить полуоткрытую линию, а также атаковать центр белых с фланга. Главные варианты: открытый (2.Nf3 Nc6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 e5), закрытый (2.Nc3) и драконий (2.Nf3 d6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 g6).</p>
+                
+                <h3>Типичные ловушки</h3>
+                <p>Например, в драконьем варианте чёрные могут создать опасную атаку на короля после рокировки. Белые же часто жертвуют пешку ради быстрого развития.</p>
+            </div>
         </div>
+        <!-- КОНЕЦ КАРТОЧКИ 1 -->
+
     </div>
 
+    <!-- ВКЛАДКА О ПРОЕКТЕ -->
     <div id="about" class="section">
         <div class="card">
             <span class="tag">О проекте</span>
@@ -175,6 +185,13 @@
         document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
         document.getElementById('btn-' + tab).classList.add('active');
     }
+
+    function toggleDetails(btn) {
+        const content = btn.nextElementSibling;
+        content.classList.toggle('open');
+        btn.textContent = content.classList.contains('open') ? 'Скрыть разбор' : 'Читать разбор';
+    }
+
     showTab('tasks');
 </script>
 
