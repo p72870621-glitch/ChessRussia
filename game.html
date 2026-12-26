@@ -58,6 +58,7 @@
         let timeWhite = 600, timeBlack = 600;
         let activeColor = 'w';
         let gameStarted = false;
+        let timerAllowed = !onlineMode; // в онлайне таймер запрещён до соединения
         let stockfish = null;
         let peer = null, conn = null;
         let myColor = 'w';
@@ -72,7 +73,7 @@
             document.getElementById('timerTop').classList.toggle('active', activeColor === 'b');
         }
         function startTimer() {
-            if (timerInterval) return;
+            if (!timerAllowed || timerInterval) return;
             timerInterval = setInterval(() => {
                 if (game.game_over()) { clearInterval(timerInterval); timerInterval = null; return; }
                 if (activeColor === 'w') { timeWhite--; if (timeWhite <= 0) { timeWhite = 0; endGame('Время белых вышло!'); } }
@@ -92,7 +93,7 @@
         function onDrop(source, target) {
             const move = game.move({ from: source, to: target, promotion: 'q' });
             if (move === null) return 'snapback';
-            if (!gameStarted) { gameStarted = true; startTimer(); }
+            if (!gameStarted && timerAllowed) { gameStarted = true; startTimer(); }
             activeColor = game.turn();
             updateTimersDisplay(); updateMovesLine(); updateMaterial();
             if (onlineMode && conn) conn.send({ type: 'move', fen: game.fen() });
@@ -172,6 +173,7 @@
                 });
                 peer.on('connection', c => {
                     conn = c;
+                    conn.on('open', () => { timerAllowed = true; });
                     conn.on('data', data => {
                         if (data.type === 'move') {
                             game.load(data.fen);
@@ -189,6 +191,7 @@
                 peer.on('open', () => {
                     conn = peer.connect(roomId);
                     conn.on('open', () => {
+                        timerAllowed = true;
                         document.getElementById('movesLine').textContent = 'Соединение установлено!';
                     });
                     conn.on('data', data => {
