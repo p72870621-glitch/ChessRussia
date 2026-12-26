@@ -284,7 +284,7 @@
         function botMove() {
             if (!stockfish || game.game_over()) return;
             stockfish.postMessage('position fen ' + game.fen());
-            let depth = botLevel === 'easy' ? 2 : (botLevel === 'hard' ? 8 : 15);
+                        let depth = botLevel === 'easy' ? 2 : (botLevel === 'hard' ? 8 : 20);
             stockfish.postMessage('go depth ' + depth);
         }
 
