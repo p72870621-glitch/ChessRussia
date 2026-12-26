@@ -160,16 +160,22 @@
                 for (let i = 0; i < bMissing; i++) eatenBlack.push(type);
             }
 
-            const icons = { p: '♟', n: '♞', b: '♝', r: '♜', q: '♛' };
-            const formatList = (arr) => {
+            const pieceImg = (type, color) => {
+                const colorPrefix = color === 'w' ? 'w' : 'b';
+                const typeMap = { p: 'P', n: 'N', b: 'B', r: 'R', q: 'Q' };
+                const url = `https://cdn.jsdelivr.net/gh/oakmac/chessboardjs@master/website/img/chesspieces/wikipedia/${colorPrefix}${typeMap[type]}.png`;
+                return `<img src="${url}" style="width:20px; height:20px; vertical-align:middle;">`;
+            };
+
+            const formatList = (arr, color) => {
                 if (arr.length === 0) return 'нет';
-                return arr.map(t => icons[t]).join(' ');
+                return arr.map(t => pieceImg(t, color)).join(' ');
             };
 
             document.getElementById('materialInfo').innerHTML =
                 `Материал: <span>${materialText}</span><br>` +
-                `Съедены белые: <span>${formatList(eatenWhite)}</span><br>` +
-                `Съедены чёрные: <span>${formatList(eatenBlack)}</span>`;
+                `Съедены белые: <span>${formatList(eatenWhite, 'w')}</span><br>` +
+                `Съедены чёрные: <span>${formatList(eatenBlack, 'b')}</span>`;
         }
 
         function resetGame() {
@@ -193,6 +199,9 @@
         });
 
         window.addEventListener('resize', board.resize);
+
+        updateStatus();
+        updateMaterial();
     </script>
 </body>
 </html>
