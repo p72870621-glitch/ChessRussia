@@ -86,6 +86,8 @@
         }
         function endGame(msg) { clearInterval(timerInterval); timerInterval = null; document.getElementById('movesLine').textContent = msg; }
 
+            document.getElementById('gameOverBox').style.display = 'block';
+        
         function onDragStart(source, piece) {
             if (game.game_over()) return false;
             if (isBotMode && game.turn() === 'b') return false;
