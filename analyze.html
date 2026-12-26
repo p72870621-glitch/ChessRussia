@@ -33,7 +33,7 @@
 <body>
     <h1>♟ Анализ партии</h1>
 
-    <textarea id="pgnInput" placeholder="Введи ходы партии, например: 1. e4 e5 2. Nf3 Nc6 3. Bc4 ..."></textarea>
+    <textarea id="pgnInput" placeholder="Ходы партии (PGN)"></textarea>
 
     <button class="btn" onclick="analyzeGame()">Анализировать</button>
     <a href="index.html" class="btn">На главную</a>
@@ -69,7 +69,6 @@
                 const msg = e.data;
                 if (typeof msg !== 'string') return;
 
-                // Оценка
                 const scoreMatch = msg.match(/score cp (-?\d+)/);
                 if (scoreMatch) {
                     const cp = parseInt(scoreMatch[1], 10) / 100;
@@ -86,7 +85,6 @@
                         `Лучший ход: <span id="bestMove">считается...</span>`;
                 }
 
-                // Лучший ход
                 if (msg.startsWith('bestmove')) {
                     const best = msg.split(' ')[1];
                     const bmEl = document.getElementById('bestMove');
@@ -104,7 +102,6 @@
             try {
                 game.load_pgn(input);
             } catch (e) {
-                // если PGN не распознан, пробуем как просто список ходов
                 game.reset();
                 const moves = input.replace(/\d+\./g, '').split(/\s+/).filter(Boolean);
                 for (const mv of moves) {
@@ -118,6 +115,15 @@
                 stockfish.postMessage('go depth 12');
             });
         }
+
+        window.addEventListener('load', () => {
+            const saved = localStorage.getItem('pgnToAnalyze');
+            if (saved) {
+                document.getElementById('pgnInput').value = saved;
+                analyzeGame();
+                localStorage.removeItem('pgnToAnalyze');
+            }
+        });
     </script>
 </body>
 </html>
