@@ -25,7 +25,7 @@
     <div class="header-title">♟ ChessRussia</div>
 
     <div class="player-row">
-        <span class="player-name" id="topName">Бот</span>
+        <span class="player-name" id="topName">Соперник</span>
         <span class="timer" id="timerTop">10:00</span>
     </div>
     <div class="eaten-bar" id="eatenWhite"></div>
@@ -33,7 +33,7 @@
     <div id="board"></div>
     <div class="eaten-bar" id="eatenBlack"></div>
     <div class="player-row">
-        <span class="player-name" id="bottomName">Ты (белые)</span>
+        <span class="player-name" id="bottomName">Ты</span>
         <span class="timer active" id="timerBottom">10:00</span>
     </div>
 
@@ -43,11 +43,14 @@
     <script src="jquery-3.6.0.min.js"></script>
     <script src="chessboard-1.0.0.min.js"></script>
     <script src="chess.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/stockfish@16.0.0/src/stockfish.js"></script>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <script src="stockfish-19-lite-single.js"></script>
 
     <script>
         const params = new URLSearchParams(window.location.search);
-        const botLevel = params.get('bot'); // easy, hard, impossible
+        const botLevel = params.get('bot');
+        const onlineMode = params.get('online'); // host / join
+        const roomId = params.get('room');
         const isBotMode = !!botLevel;
 
         const game = new Chess();
@@ -56,14 +59,12 @@
         let activeColor = 'w';
         let gameStarted = false;
         let stockfish = null;
+        let peer = null, conn = null;
+        let myColor = 'w';
 
         const cdnPath = ['https:/', 'cdn.jsdelivr.net', 'gh', 'oakmac', 'chessboardjs@master', 'website', 'img', 'chesspieces', 'wikipedia'].join('/');
 
-        function formatTime(sec) {
-            const m = Math.floor(sec / 60);
-            const s = sec % 60;
-            return m + ':' + (s < 10 ? '0' : '') + s;
-        }
+        function formatTime(sec) { const m = Math.floor(sec/60), s = sec%60; return m + ':' + (s<10?'0':'') + s; }
         function updateTimersDisplay() {
             document.getElementById('timerBottom').textContent = formatTime(timeWhite);
             document.getElementById('timerTop').textContent = formatTime(timeBlack);
@@ -79,14 +80,12 @@
                 updateTimersDisplay();
             }, 1000);
         }
-        function endGame(msg) {
-            clearInterval(timerInterval); timerInterval = null;
-            document.getElementById('movesLine').textContent = msg;
-        }
+        function endGame(msg) { clearInterval(timerInterval); timerInterval = null; document.getElementById('movesLine').textContent = msg; }
 
         function onDragStart(source, piece) {
             if (game.game_over()) return false;
             if (isBotMode && game.turn() === 'b') return false;
+            if (onlineMode && game.turn() !== myColor) return false;
             if ((game.turn() === 'w' && piece.search(/^b/) !== -1) || (game.turn() === 'b' && piece.search(/^w/) !== -1)) return false;
         }
 
@@ -95,12 +94,9 @@
             if (move === null) return 'snapback';
             if (!gameStarted) { gameStarted = true; startTimer(); }
             activeColor = game.turn();
-            updateTimersDisplay();
-            updateMovesLine();
-            updateMaterial();
-            if (isBotMode && game.turn() === 'b' && !game.game_over()) {
-                setTimeout(botMove, 500);
-            }
+            updateTimersDisplay(); updateMovesLine(); updateMaterial();
+            if (onlineMode && conn) conn.send({ type: 'move', fen: game.fen() });
+            if (isBotMode && game.turn() === 'b' && !game.game_over()) setTimeout(botMove, 500);
         }
         function onSnapEnd() { board.position(game.fen()); }
 
@@ -108,35 +104,31 @@
             const history = game.history();
             if (history.length === 0) { document.getElementById('movesLine').textContent = 'Ходы: —'; return; }
             let res = [];
-            for (let i = 0; i < history.length; i += 2) {
-                const num = i / 2 + 1;
-                res.push(`${num}. ${history[i]} ${history[i + 1] || ''}`);
-            }
+            for (let i = 0; i < history.length; i += 2) { const num = i/2+1; res.push(`${num}. ${history[i]} ${history[i+1]||''}`); }
             document.getElementById('movesLine').textContent = 'Ходы: ' + res.join(' ');
         }
 
         function updateMaterial() {
             const pieces = game.board();
-            let countWhite = { p:0, n:0, b:0, r:0, q:0 }, countBlack = { p:0, n:0, b:0, r:0, q:0 };
+            let countWhite = {p:0,n:0,b:0,r:0,q:0}, countBlack = {p:0,n:0,b:0,r:0,q:0};
             for (let row of pieces) for (let sq of row) {
                 if (!sq) continue;
-                if (sq.color === 'w') { if (sq.type !== 'k') countWhite[sq.type]++; }
-                else { if (sq.type !== 'k') countBlack[sq.type]++; }
+                if (sq.color === 'w') { if (sq.type !== 'k') countWhite[sq.type]++; } else { if (sq.type !== 'k') countBlack[sq.type]++; }
             }
-            const initial = { p: 8, n: 2, b: 2, r: 2, q: 1 };
+            const initial = {p:8,n:2,b:2,r:2,q:1};
             let eatenWhite = [], eatenBlack = [];
-            for (let type of ['q', 'r', 'b', 'n', 'p']) {
-                for (let i = 0; i < initial[type] - countWhite[type]; i++) eatenWhite.push(type);
-                for (let i = 0; i < initial[type] - countBlack[type]; i++) eatenBlack.push(type);
+            for (let type of ['q','r','b','n','p']) {
+                for (let i=0;i<initial[type]-countWhite[type];i++) eatenWhite.push(type);
+                for (let i=0;i<initial[type]-countBlack[type];i++) eatenBlack.push(type);
             }
             const pieceImg = (type, color) => {
-                const colorPrefix = color === 'w' ? 'w' : 'b';
-                const typeMap = { p: 'P', n: 'N', b: 'B', r: 'R', q: 'Q' };
-                return `<img src="${cdnPath}/${colorPrefix}${typeMap[type]}.png">`;
+                const cp = color === 'w' ? 'w' : 'b';
+                const tm = {p:'P',n:'N',b:'B',r:'R',q:'Q'};
+                return `<img src="${cdnPath}/${cp}${tm[type]}.png">`;
             };
             const renderGrouped = (arr, color) => {
-                const order = ['q', 'r', 'b', 'n', 'p'], counts = {};
-                arr.forEach(t => counts[t] = (counts[t] || 0) + 1);
+                const order = ['q','r','b','n','p'], counts = {};
+                arr.forEach(t => counts[t] = (counts[t]||0)+1);
                 return order.filter(t => counts[t]).map(t => {
                     const img = pieceImg(t, color);
                     return counts[t] > 1 ? `<span style="display:inline-flex;align-items:center;">${img}<span class="eaten-count">×${counts[t]}</span></span>` : img;
@@ -153,8 +145,8 @@
                 const msg = e.data;
                 if (typeof msg === 'string' && msg.startsWith('bestmove')) {
                     const move = msg.split(' ')[1];
-                    const from = move.slice(0, 2), to = move.slice(2, 4);
-                    const m = game.move({ from, to, promotion: 'q' });
+                    const from = move.slice(0,2), to = move.slice(2,4);
+                    const m = game.move({from, to, promotion: 'q'});
                     if (m) { board.position(game.fen()); activeColor = game.turn(); updateTimersDisplay(); updateMovesLine(); updateMaterial(); }
                 }
             };
@@ -165,6 +157,50 @@
             stockfish.postMessage('position fen ' + game.fen());
             let depth = botLevel === 'easy' ? 2 : (botLevel === 'hard' ? 8 : 15);
             stockfish.postMessage('go depth ' + depth);
+        }
+
+        function initOnline() {
+            if (!onlineMode) return;
+            if (onlineMode === 'host') {
+                myColor = 'w';
+                document.getElementById('bottomName').textContent = 'Ты (хост, белые)';
+                document.getElementById('topName').textContent = 'Соперник (чёрные)';
+                peer = new Peer();
+                peer.on('open', id => {
+                    document.getElementById('movesLine').textContent = 'Твой ID комнаты: ' + id;
+                    alert('ID комнаты: ' + id + '\nСкинь его другу!');
+                });
+                peer.on('connection', c => {
+                    conn = c;
+                    conn.on('data', data => {
+                        if (data.type === 'move') {
+                            game.load(data.fen);
+                            board.position(game.fen());
+                            activeColor = game.turn();
+                            updateTimersDisplay(); updateMovesLine(); updateMaterial();
+                        }
+                    });
+                });
+            } else if (onlineMode === 'join') {
+                myColor = 'b';
+                document.getElementById('bottomName').textContent = 'Ты (чёрные)';
+                document.getElementById('topName').textContent = 'Соперник (белые)';
+                peer = new Peer();
+                peer.on('open', () => {
+                    conn = peer.connect(roomId);
+                    conn.on('open', () => {
+                        document.getElementById('movesLine').textContent = 'Соединение установлено!';
+                    });
+                    conn.on('data', data => {
+                        if (data.type === 'move') {
+                            game.load(data.fen);
+                            board.position(game.fen());
+                            activeColor = game.turn();
+                            updateTimersDisplay(); updateMovesLine(); updateMaterial();
+                        }
+                    });
+                });
+            }
         }
 
         function resetGame() {
@@ -182,10 +218,11 @@
         window.addEventListener('resize', board.resize);
 
         if (isBotMode) {
-            document.getElementById('topName').textContent = 'Stockfish (' + botLevel + ')';
+            document.getElementById('topName').textContent = 'Stockfish';
             document.getElementById('bottomName').textContent = 'Ты (белые)';
             initStockfish();
         }
+        if (onlineMode) initOnline();
 
         updateTimersDisplay(); updateMovesLine(); updateMaterial();
     </script>
