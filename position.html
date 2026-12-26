@@ -164,6 +164,11 @@
 
         buildPalette();
         startCustomFromStart();
+                function playAgainstBot() {
+            const fen = customPositionToFen();
+            localStorage.setItem('customFen', fen);
+            window.location.href = 'game.html?bot=impossible&custom=1';
+        }
     </script>
 </body>
 </html>
