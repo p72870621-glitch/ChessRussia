@@ -369,7 +369,7 @@
         }
 
         const board = Chessboard('board', {
-            draggable: true, position: 'start',
+            draggable: true,             position: useCustomFen ? game.fen() : 'start',
             onDragStart: onDragStart, onDrop: onDrop, onSnapEnd: onSnapEnd,
             pieceTheme: piece => cdnPath + '/' + piece + '.png'
         });
