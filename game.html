@@ -182,7 +182,7 @@
         window.addEventListener('resize', board.resize);
 
         if (isBotMode) {
-            document.getElementById('topName').textContent = 'Бот (' + botLevel + ')';
+            document.getElementById('topName').textContent = 'Stockfish (' + botLevel + ')';
             document.getElementById('bottomName').textContent = 'Ты (белые)';
             initStockfish();
         }
