@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChessRussia — Редактор позиции</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #121212; color: #e0e0e0; margin: 0; padding: 15px; text-align: center; }
+        h1 { color: #81b64c; font-size: 24px; }
+        .btn {
+            display: inline-block; background: #81b64c; color: #000;
+            text-decoration: none; padding: 12px 20px; border-radius: 6px;
+            font-weight: bold; margin: 6px; border: none; cursor: pointer;
+            font-size: 15px; font-family: inherit;
+        }
+        .btn:hover { background: #6a9c3a; }
+        .btn-secondary { background: #2a2a2a; color: #e0e0e0; border: 1px solid #444; }
+        .btn-secondary:hover { background: #3a3a3a; }
+
+        .piece-palette {
+            display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+            background: #1e1e1e; padding: 10px; border-radius: 8px; margin: 10px auto;
+            max-width: 480px;
+        }
+        .palette-item {
+            width: 42px; height: 42px; border-radius: 6px;
+            background: #2a2a2a; border: 2px solid transparent;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            user-select: none;
+        }
+        .palette-item.selected { border-color: #81b64c; }
+        .palette-item img { width: 32px; height: 32px; }
+        .palette-item.erase { color: #e74c3c; font-size: 20px; font-weight: bold; }
+
+        #customBoard {
+            display: grid; grid-template-columns: repeat(8, 1fr);
+            width: 94vw; max-width: 480px; margin: 10px auto;
+            border: 2px solid #444; border-radius: 6px; overflow: hidden;
+        }
+        .sq {
+            aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+            cursor: pointer; user-select: none;
+        }
+        .sq.light { background: #f0d9b5; }
+        .sq.dark { background: #b58863; }
+        .sq img { width: 80%; height: 80%; pointer-events: none; }
+    </style>
+</head>
+<body>
+    <h1>♟ Редактор позиции</h1>
+
+    <div class="piece-palette" id="palette"></div>
+    <div id="customBoard"></div>
+
+    <button class="btn" onclick="analyzeCustom()">Анализировать позицию</button>
+    <a href="analyze.html" class="btn">Назад к анализу</a>
+
+    <script>
+        const cdnPath = ['https:/', 'cdn.jsdelivr.net', 'gh', 'oakmac', 'chessboardjs@master', 'website', 'img', 'chesspieces', 'wikipedia'].join('/');
+
+        let selectedPiece = null;
+        let customPosition = {};
+
+        function startCustomFromStart() {
+            customPosition = {};
+            const files = ['a','b','c','d','e','f','g','h'];
+            const backRankW = ['R','N','B','Q','K','B','N','R'];
+            for (let i = 0; i < 8; i++) {
+                customPosition[files[i] + '1'] = 'w' + backRankW[i];
+                customPosition[files[i] + '2'] = 'wP';
+                customPosition[files[i] + '7'] = 'bP';
+                customPosition[files[i] + '8'] = 'b' + backRankW[i];
+            }
+            renderCustomBoard();
+        }
+
+        function renderCustomBoard() {
+            const container = document.getElementById('customBoard');
+            container.innerHTML = '';
+            const files = ['a','b','c','d','e','f','g','h'];
+            for (let rank = 8; rank >= 1; rank--) {
+                for (let f = 0; f < 8; f++) {
+                    const sq = files[f] + rank;
+                    const div = document.createElement('div');
+                    div.className = 'sq ' + ((rank + f) % 2 === 0 ? 'light' : 'dark');
+                    div.dataset.square = sq;
+                    if (customPosition[sq]) {
+                        const img = document.createElement('img');
+                        img.src = cdnPath + '/' + customPosition[sq] + '.png';
+                        div.appendChild(img);
+                    }
+                    div.onclick = () => {
+                        if (selectedPiece === null) {
+                            delete customPosition[sq];
+                        } else {
+                            customPosition[sq] = selectedPiece;
+                        }
+                        renderCustomBoard();
+                    };
+                    container.appendChild(div);
+                }
+            }
+        }
+
+        function buildPalette() {
+            const palette = document.getElementById('palette');
+            palette.innerHTML = '';
+            const pieces = [
+                ['wQ','wK','wR','wB','wN','wP'],
+                ['bQ','bK','bR','bB','bN','bP']
+            ];
+            pieces.forEach(row => {
+                row.forEach(code => {
+                    const div = document.createElement('div');
+                    div.className = 'palette-item';
+                    const img = document.createElement('img');
+                    img.src = cdnPath + '/' + code + '.png';
+                    div.appendChild(img);
+                    div.onclick = () => {
+                        selectedPiece = code;
+                        document.querySelectorAll('.palette-item').forEach(el => el.classList.remove('selected'));
+                        div.classList.add('selected');
+                    };
+                    palette.appendChild(div);
+                });
+            });
+            const eraser = document.createElement('div');
+            eraser.className = 'palette-item erase';
+            eraser.textContent = '✕';
+            eraser.onclick = () => {
+                selectedPiece = null;
+                document.querySelectorAll('.palette-item').forEach(el => el.classList.remove('selected'));
+                eraser.classList.add('selected');
+            };
+            palette.appendChild(eraser);
+        }
+
+        function customPositionToFen() {
+            const files = ['a','b','c','d','e','f','g','h'];
+            let fen = '';
+            for (let rank = 8; rank >= 1; rank--) {
+                let empty = 0;
+                for (let f = 0; f < 8; f++) {
+                    const sq = files[f] + rank;
+                    const piece = customPosition[sq];
+                    if (!piece) {
+                        empty++;
+                    } else {
+                        if (empty > 0) { fen += empty; empty = 0; }
+                        const type = piece[1].toUpperCase();
+                        fen += piece[0] === 'w' ? type : type.toLowerCase();
+                    }
+                }
+                if (empty > 0) fen += empty;
+                if (rank > 1) fen += '/';
+            }
+            return fen + ' w - - 0 1';
+        }
+
+        function analyzeCustom() {
+            const fen = customPositionToFen();
+            localStorage.setItem('fenToAnalyze', fen);
+            window.location.href = 'analyze.html';
+        }
+
+        buildPalette();
+        startCustomFromStart();
+    </script>
+</body>
+</html>
