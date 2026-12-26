@@ -96,6 +96,13 @@
         const isBotMode = !!botLevel;
 
         const game = new Chess();
+                if (useCustomFen) {
+            const savedFen = localStorage.getItem('customFen');
+            if (savedFen) {
+                game.load(savedFen);
+                localStorage.removeItem('customFen');
+            }
+        }
         let timerInterval = null;
         let timeWhite = 600, timeBlack = 600;
         let activeColor = 'w';
