@@ -92,6 +92,7 @@
         const botLevel = params.get('bot');
         const onlineMode = params.get('online');
         const roomId = params.get('room');
+                const useCustomFen = params.get('custom') === '1';
         const isBotMode = !!botLevel;
 
         const game = new Chess();
