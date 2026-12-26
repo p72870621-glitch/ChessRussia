@@ -8,34 +8,66 @@
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #121212; color: #e0e0e0; margin: 0; padding: 15px; text-align: center; }
         h1 { color: #81b64c; font-size: 24px; }
-        textarea {
-            width: 92vw; max-width: 480px; height: 90px;
-            background: #1e1e1e; color: #fff; border: 1px solid #333;
-            border-radius: 8px; padding: 10px; font-size: 15px; font-family: monospace;
-            margin: 10px auto; display: block;
-        }
+
         .btn {
             display: inline-block; background: #81b64c; color: #000;
-            text-decoration: none; padding: 12px 22px; border-radius: 6px;
+            text-decoration: none; padding: 12px 20px; border-radius: 6px;
             font-weight: bold; margin: 6px; border: none; cursor: pointer;
-            font-size: 16px; font-family: inherit;
+            font-size: 15px; font-family: inherit;
         }
         .btn:hover { background: #6a9c3a; }
-        #board { width: 94vw; max-width: 480px; margin: 15px auto; touch-action: none; }
+        .btn-secondary { background: #2a2a2a; color: #e0e0e0; border: 1px solid #444; }
+        .btn-secondary:hover { background: #3a3a3a; }
+
+        #board { width: 94vw; max-width: 480px; margin: 10px auto; touch-action: none; }
+
+        textarea {
+            width: 92vw; max-width: 480px; height: 80px;
+            background: #1e1e1e; color: #fff; border: 1px solid #333;
+            border-radius: 8px; padding: 10px; font-size: 14px; font-family: monospace;
+            margin: 8px auto; display: block;
+        }
+
         .info {
             background: #1e1e1e; border: 1px solid #2a2a2a; border-radius: 8px;
             padding: 12px 15px; margin: 12px auto; max-width: 460px;
             text-align: left; font-size: 15px; line-height: 1.6;
         }
         .info span { color: #81b64c; font-weight: bold; }
+
+        /* Редактор позиции */
+        #editorPanel { display: none; margin: 15px auto; max-width: 480px; }
+        .piece-palette {
+            display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+            background: #1e1e1e; padding: 10px; border-radius: 8px; margin-bottom: 10px;
+        }
+        .palette-item {
+            width: 42px; height: 42px; border-radius: 6px;
+            background: #2a2a2a; border: 2px solid transparent;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            font-size: 28px; user-select: none;
+        }
+        .palette-item.selected { border-color: #81b64c; }
+        .palette-item img { width: 32px; height: 32px; }
+        .palette-item.erase { color: #e74c3c; font-size: 20px; font-weight: bold; }
     </style>
 </head>
 <body>
     <h1>♟ Анализ партии</h1>
 
-    <textarea id="pgnInput" placeholder="Ходы партии (PGN)"></textarea>
+    <div>
+        <button class="btn btn-secondary" onclick="toggleEditor()">Настроить позицию</button>
+    </div>
 
-    <button class="btn" onclick="analyzeGame()">Анализировать</button>
+    <!-- Редактор позиции -->
+    <div id="editorPanel">
+        <div class="piece-palette" id="palette"></div>
+        <button class="btn" onclick="applyPosition()">Анализировать позицию</button>
+    </div>
+
+    <!-- Обычный анализ по PGN -->
+    <textarea id="pgnInput" placeholder="Введи ходы партии (PGN), например: 1. e4 e5 2. Nf3 Nc6"></textarea>
+    <button class="btn" onclick="analyzeGame()">Анализировать партию</button>
     <a href="index.html" class="btn">На главную</a>
 
     <div id="board"></div>
@@ -54,14 +86,137 @@
         const game = new Chess();
         const cdnPath = ['https:/', 'cdn.jsdelivr.net', 'gh', 'oakmac', 'chessboardjs@master', 'website', 'img', 'chesspieces', 'wikipedia'].join('/');
 
-        const board = Chessboard('board', {
+        let board;
+        let editorMode = false;
+        let selectedPiece = null; // например 'wK', 'bQ', null (ластик)
+
+        const boardConfig = {
             draggable: false,
             position: 'start',
-            pieceTheme: piece => cdnPath + '/' + piece + '.png'
-        });
+            pieceTheme: piece => cdnPath + '/' + piece + '.png',
+            onDragStart: function() { return false; }
+        };
+
+        function initBoard(position) {
+            if (board) {
+                board.position(position || 'start');
+                return;
+            }
+            board = Chessboard('board', {
+                draggable: false,
+                position: position || 'start',
+                pieceTheme: piece => cdnPath + '/' + piece + '.png'
+            });
+            window.addEventListener('resize', board.resize);
+
+            // Клик по полю в режиме редактора
+            document.getElementById('board').addEventListener('click', function(e) {
+                if (!editorMode) return;
+                const rect = this.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const sqSize = rect.width / 8;
+                const file = Math.floor(x / sqSize);
+                const rank = Math.floor(y / sqSize);
+                const files = ['a','b','c','d','e','f','g','h'];
+                const square = files[file] + (8 - rank);
+                if (files[file] && rank >= 0 && rank < 8) {
+                    board.remove(square);
+                    if (selectedPiece) {
+                        board.put(selectedPiece, square);
+                    }
+                }
+            });
+        }
+
+        // Палитра фигур
+        function buildPalette() {
+            const palette = document.getElementById('palette');
+            palette.innerHTML = '';
+            const pieces = [
+                ['wQ','wK','wR','wB','wN','wP'],
+                ['bQ','bK','bR','bB','bN','bP']
+            ];
+            pieces.forEach(row => {
+                row.forEach(code => {
+                    const div = document.createElement('div');
+                    div.className = 'palette-item';
+                    const img = document.createElement('img');
+                    img.src = cdnPath + '/' + code + '.png';
+                    div.appendChild(img);
+                    div.onclick = () => {
+                        selectedPiece = code;
+                        document.querySelectorAll('.palette-item').forEach(el => el.classList.remove('selected'));
+                        div.classList.add('selected');
+                    };
+                    palette.appendChild(div);
+                });
+            });
+            // Ластик
+            const eraser = document.createElement('div');
+            eraser.className = 'palette-item erase';
+            eraser.textContent = '✕';
+            eraser.onclick = () => {
+                selectedPiece = null;
+                document.querySelectorAll('.palette-item').forEach(el => el.classList.remove('selected'));
+                eraser.classList.add('selected');
+            };
+            palette.appendChild(eraser);
+        }
+
+        function toggleEditor() {
+            editorMode = !editorMode;
+            const panel = document.getElementById('editorPanel');
+            panel.style.display = editorMode ? 'block' : 'none';
+            if (editorMode) {
+                buildPalette();
+                selectedPiece = null;
+                document.getElementById('result').innerHTML = 'Режим редактирования: выбери фигуру и кликни по клетке.';
+            }
+        }
+
+        function applyPosition() {
+            // Собираем позицию с доски
+            const position = board.position();
+            // Преобразуем в FEN (упрощённо через chess.js нельзя напрямую из-за невалидных позиций)
+            // Поэтому просто запускаем Stockfish на основе расположения фигур
+            let fenParts = [];
+            // простая конвертация объекта {a1: 'wQ', ...} в FEN
+            // Но проще: используем сам chessboard.js + ручной FEN
+            // Однако для нелегальных позиций Stockfish может отказаться.
+            // Всё равно попробуем стандартный FEN через текущую game (если позиция валидна)
+            // Или передадим "position fen ..." с явным FEN.
+            const fen = boardToFen(position);
+            startEngineAnalysis(fen);
+        }
+
+        function boardToFen(position) {
+            const files = ['a','b','c','d','e','f','g','h'];
+            let fen = '';
+            for (let rank = 8; rank >= 1; rank--) {
+                let empty = 0;
+                for (let f = 0; f < 8; f++) {
+                    const sq = files[f] + rank;
+                    const piece = position[sq];
+                    if (!piece) {
+                        empty++;
+                    } else {
+                        if (empty > 0) { fen += empty; empty = 0; }
+                        const color = piece[0] === 'w' ? 'W' : 'B';
+                        const type = piece[1].toUpperCase();
+                        // В FEN белые — заглавные, чёрные — строчные
+                        fen += piece[0] === 'w' ? type : type.toLowerCase();
+                    }
+                }
+                if (empty > 0) fen += empty;
+                if (rank > 1) fen += '/';
+            }
+            // Добавляем простые хвосты: ход белых, рокировки нет, взятие на проходе нет
+            fen += ' w - - 0 1';
+            return fen;
+        }
 
         let stockfish = null;
-
         function initEngine(callback) {
             if (stockfish) { callback(); return; }
             stockfish = new Worker('stockfish-19-lite-single.js');
@@ -94,6 +249,13 @@
             callback();
         }
 
+        function startEngineAnalysis(fen) {
+            initEngine(() => {
+                stockfish.postMessage('position fen ' + fen);
+                stockfish.postMessage('go depth 12');
+            });
+        }
+
         function analyzeGame() {
             const input = document.getElementById('pgnInput').value.trim();
             if (!input) { alert('Введи ходы партии!'); return; }
@@ -109,12 +271,10 @@
                 }
             }
             board.position(game.fen());
-
-            initEngine(() => {
-                stockfish.postMessage('position fen ' + game.fen());
-                stockfish.postMessage('go depth 12');
-            });
+            startEngineAnalysis(game.fen());
         }
+
+        initBoard('start');
 
         window.addEventListener('load', () => {
             const saved = localStorage.getItem('pgnToAnalyze');
