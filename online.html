@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChessRussia — Онлайн</title>
+    <style>
+        body { font-family: sans-serif; background: #121212; color: #e0e0e0; text-align: center; padding: 20px; }
+        h1 { color: #81b64c; }
+        .menu-btn { display: block; width: 90%; max-width: 400px; margin: 12px auto; padding: 16px; background: #1e1e1e; color: #e0e0e0; border: 1px solid #333; border-radius: 10px; font-size: 18px; font-weight: bold; cursor: pointer; text-decoration: none; }
+        .menu-btn:hover { background: #81b64c; color: #000; }
+        input { padding: 12px; border-radius: 6px; border: 1px solid #333; background: #1e1e1e; color: #fff; font-size: 16px; width: 60%; max-width: 250px; margin: 10px; }
+        .back { margin-top: 25px; color: #aaa; text-decoration: underline; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <h1>♟ Онлайн-игра</h1>
+    <a href="game.html?online=host" class="menu-btn">Создать игру (хост)</a>
+    <div style="margin: 20px 0;">
+        <input id="joinId" placeholder="Введи ID комнаты">
+        <button class="menu-btn" style="display:inline-block; width:auto;" onclick="joinGame()">Присоединиться</button>
+    </div>
+    <a href="play.html" class="back">← Назад</a>
+
+    <script>
+        function joinGame() {
+            const id = document.getElementById('joinId').value.trim();
+            if (!id) { alert('Введи ID комнаты!'); return; }
+            window.location.href = 'game.html?online=join&room=' + encodeURIComponent(id);
+        }
+    </script>
+</body>
+</html>
