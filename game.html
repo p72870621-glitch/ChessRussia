@@ -6,154 +6,56 @@
     <title>ChessRussia — Играть</title>
     <link rel="stylesheet" href="chessboard-1.0.0.min.css">
     <style>
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background: #121212;
-            color: #e0e0e0;
-            margin: 0;
-            padding: 10px;
-            text-align: center;
-        }
-        .header-title {
-            color: #81b64c;
-            font-size: 20px;
-            margin: 5px 0 10px;
-            font-weight: bold;
-        }
-        .player-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            background: #1e1e1e;
-            border: 1px solid #2a2a2a;
-            border-radius: 8px;
-            padding: 8px 12px;
-            margin: 6px auto;
-            max-width: 480px;
-            font-size: 14px;
-        }
-        .player-name {
-            font-weight: bold;
-            color: #e0e0e0;
-        }
-        .timer {
-            background: #2a2a2a;
-            color: #fff;
-            padding: 5px 12px;
-            border-radius: 6px;
-            font-size: 18px;
-            font-weight: bold;
-            font-family: monospace;
-        }
-        .timer.active {
-            background: #81b64c;
-            color: #000;
-        }
-        .moves-line {
-            max-width: 480px;
-            margin: 8px auto;
-            background: #1e1e1e;
-            border: 1px solid #2a2a2a;
-            border-radius: 8px;
-            padding: 6px 10px;
-            font-size: 13px;
-            color: #aaa;
-            min-height: 22px;
-            word-break: break-word;
-            text-align: left;
-            font-family: monospace;
-        }
-        #board {
-            width: 94vw;
-            max-width: 480px;
-            margin: 10px auto;
-            touch-action: none;
-        }
-        .eaten-bar {
-            background: #1e1e1e;
-            border: 1px solid #2a2a2a;
-            border-radius: 8px;
-            padding: 8px 12px;
-            margin: 8px auto;
-            max-width: 460px;
-            font-size: 14px;
-            line-height: 1.6;
-            text-align: left;
-            min-height: 28px;
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 4px;
-        }
-        .eaten-bar img {
-            width: 20px;
-            height: 20px;
-            vertical-align: middle;
-        }
-        .eaten-count {
-            color: #81b64c;
-            font-weight: bold;
-            margin-right: 6px;
-            font-size: 13px;
-        }
-        .btn {
-            display: inline-block;
-            background: #81b64c;
-            color: #000;
-            text-decoration: none;
-            padding: 12px 22px;
-            border-radius: 6px;
-            font-weight: bold;
-            margin: 6px;
-            border: none;
-            cursor: pointer;
-            font-size: 16px;
-            font-family: inherit;
-            line-height: 1.2;
-        }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #121212; color: #e0e0e0; margin: 0; padding: 10px; text-align: center; }
+        .header-title { color: #81b64c; font-size: 20px; margin: 5px 0 10px; font-weight: bold; }
+        .player-row { display: flex; justify-content: space-between; align-items: center; background: #1e1e1e; border: 1px solid #2a2a2a; border-radius: 8px; padding: 8px 12px; margin: 6px auto; max-width: 480px; font-size: 14px; }
+        .player-name { font-weight: bold; }
+        .timer { background: #2a2a2a; color: #fff; padding: 5px 12px; border-radius: 6px; font-size: 18px; font-weight: bold; font-family: monospace; }
+        .timer.active { background: #81b64c; color: #000; }
+        .moves-line { max-width: 480px; margin: 8px auto; background: #1e1e1e; border: 1px solid #2a2a2a; border-radius: 8px; padding: 6px 10px; font-size: 13px; color: #aaa; min-height: 22px; text-align: left; font-family: monospace; word-break: break-word; }
+        #board { width: 94vw; max-width: 480px; margin: 10px auto; touch-action: none; }
+        .eaten-bar { background: #1e1e1e; border: 1px solid #2a2a2a; border-radius: 8px; padding: 8px 12px; margin: 8px auto; max-width: 460px; font-size: 14px; line-height: 1.6; text-align: left; min-height: 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+        .eaten-bar img { width: 20px; height: 20px; }
+        .eaten-count { color: #81b64c; font-weight: bold; margin-right: 6px; font-size: 13px; }
+        .btn { display: inline-block; background: #81b64c; color: #000; text-decoration: none; padding: 12px 22px; border-radius: 6px; font-weight: bold; margin: 6px; border: none; cursor: pointer; font-size: 16px; }
         .btn:hover { background: #6a9c3a; }
     </style>
 </head>
 <body>
-
     <div class="header-title">♟ ChessRussia</div>
 
-    <!-- Верхний игрок (чёрные) -->
     <div class="player-row">
-        <span class="player-name">Игрок 2 (чёрные)</span>
+        <span class="player-name" id="topName">Бот</span>
         <span class="timer" id="timerTop">10:00</span>
     </div>
-
-    <!-- Съеденные белые (потери белых) -->
     <div class="eaten-bar" id="eatenWhite"></div>
-
-    <!-- Строка ходов -->
     <div class="moves-line" id="movesLine">Ходы: —</div>
-
     <div id="board"></div>
-
-    <!-- Съеденные чёрные (потери чёрных) -->
     <div class="eaten-bar" id="eatenBlack"></div>
-
-    <!-- Нижний игрок (белые) -->
     <div class="player-row">
-        <span class="player-name">Игрок 1 (белые)</span>
+        <span class="player-name" id="bottomName">Ты (белые)</span>
         <span class="timer active" id="timerBottom">10:00</span>
     </div>
 
     <button class="btn" onclick="resetGame()">Новая игра</button>
-    <a href="index.html" class="btn">На главную</a>
+    <a href="play.html" class="btn">Назад</a>
 
     <script src="jquery-3.6.0.min.js"></script>
     <script src="chessboard-1.0.0.min.js"></script>
     <script src="chess.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/stockfish@16.0.0/src/stockfish.js"></script>
+
     <script>
+        const params = new URLSearchParams(window.location.search);
+        const botLevel = params.get('bot'); // easy, hard, impossible
+        const isBotMode = !!botLevel;
+
         const game = new Chess();
         let timerInterval = null;
-        let timeWhite = 600; // 10 минут
-        let timeBlack = 600;
+        let timeWhite = 600, timeBlack = 600;
         let activeColor = 'w';
         let gameStarted = false;
+        let stockfish = null;
 
         const cdnPath = ['https:/', 'cdn.jsdelivr.net', 'gh', 'oakmac', 'chessboardjs@master', 'website', 'img', 'chesspieces', 'wikipedia'].join('/');
 
@@ -162,171 +64,130 @@
             const s = sec % 60;
             return m + ':' + (s < 10 ? '0' : '') + s;
         }
-
         function updateTimersDisplay() {
             document.getElementById('timerBottom').textContent = formatTime(timeWhite);
             document.getElementById('timerTop').textContent = formatTime(timeBlack);
             document.getElementById('timerBottom').classList.toggle('active', activeColor === 'w');
             document.getElementById('timerTop').classList.toggle('active', activeColor === 'b');
         }
-
         function startTimer() {
             if (timerInterval) return;
             timerInterval = setInterval(() => {
-                if (game.game_over()) {
-                    clearInterval(timerInterval);
-                    timerInterval = null;
-                    return;
-                }
-                if (activeColor === 'w') {
-                    timeWhite--;
-                    if (timeWhite <= 0) { timeWhite = 0; endGame('Время белых вышло!'); }
-                } else {
-                    timeBlack--;
-                    if (timeBlack <= 0) { timeBlack = 0; endGame('Время чёрных вышло!'); }
-                }
+                if (game.game_over()) { clearInterval(timerInterval); timerInterval = null; return; }
+                if (activeColor === 'w') { timeWhite--; if (timeWhite <= 0) { timeWhite = 0; endGame('Время белых вышло!'); } }
+                else { timeBlack--; if (timeBlack <= 0) { timeBlack = 0; endGame('Время чёрных вышло!'); } }
                 updateTimersDisplay();
             }, 1000);
         }
-
         function endGame(msg) {
-            clearInterval(timerInterval);
-            timerInterval = null;
+            clearInterval(timerInterval); timerInterval = null;
             document.getElementById('movesLine').textContent = msg;
         }
 
         function onDragStart(source, piece) {
             if (game.game_over()) return false;
-            if ((game.turn() === 'w' && piece.search(/^b/) !== -1) ||
-                (game.turn() === 'b' && piece.search(/^w/) !== -1)) {
-                return false;
-            }
+            if (isBotMode && game.turn() === 'b') return false;
+            if ((game.turn() === 'w' && piece.search(/^b/) !== -1) || (game.turn() === 'b' && piece.search(/^w/) !== -1)) return false;
         }
 
         function onDrop(source, target) {
-            const move = game.move({
-                from: source,
-                to: target,
-                promotion: 'q'
-            });
-
+            const move = game.move({ from: source, to: target, promotion: 'q' });
             if (move === null) return 'snapback';
-
-            if (!gameStarted) {
-                gameStarted = true;
-                startTimer();
-            }
+            if (!gameStarted) { gameStarted = true; startTimer(); }
             activeColor = game.turn();
             updateTimersDisplay();
             updateMovesLine();
             updateMaterial();
+            if (isBotMode && game.turn() === 'b' && !game.game_over()) {
+                setTimeout(botMove, 500);
+            }
         }
-
-        function onSnapEnd() {
-            board.position(game.fen());
-        }
+        function onSnapEnd() { board.position(game.fen()); }
 
         function updateMovesLine() {
             const history = game.history();
-            if (history.length === 0) {
-                document.getElementById('movesLine').textContent = 'Ходы: —';
-                return;
-            }
+            if (history.length === 0) { document.getElementById('movesLine').textContent = 'Ходы: —'; return; }
             let res = [];
             for (let i = 0; i < history.length; i += 2) {
                 const num = i / 2 + 1;
-                const w = history[i];
-                const b = history[i + 1] || '';
-                res.push(`${num}. ${w} ${b}`);
+                res.push(`${num}. ${history[i]} ${history[i + 1] || ''}`);
             }
             document.getElementById('movesLine').textContent = 'Ходы: ' + res.join(' ');
         }
 
         function updateMaterial() {
             const pieces = game.board();
-            let countWhite = { p:0, n:0, b:0, r:0, q:0 };
-            let countBlack = { p:0, n:0, b:0, r:0, q:0 };
-
-            for (let row of pieces) {
-                for (let sq of row) {
-                    if (!sq) continue;
-                    if (sq.color === 'w') {
-                        if (sq.type !== 'k') countWhite[sq.type]++;
-                    } else {
-                        if (sq.type !== 'k') countBlack[sq.type]++;
-                    }
-                }
+            let countWhite = { p:0, n:0, b:0, r:0, q:0 }, countBlack = { p:0, n:0, b:0, r:0, q:0 };
+            for (let row of pieces) for (let sq of row) {
+                if (!sq) continue;
+                if (sq.color === 'w') { if (sq.type !== 'k') countWhite[sq.type]++; }
+                else { if (sq.type !== 'k') countBlack[sq.type]++; }
             }
-
             const initial = { p: 8, n: 2, b: 2, r: 2, q: 1 };
-            let eatenWhite = [];
-            let eatenBlack = [];
-
+            let eatenWhite = [], eatenBlack = [];
             for (let type of ['q', 'r', 'b', 'n', 'p']) {
-                let wMissing = initial[type] - countWhite[type];
-                let bMissing = initial[type] - countBlack[type];
-                for (let i = 0; i < wMissing; i++) eatenWhite.push(type);
-                for (let i = 0; i < bMissing; i++) eatenBlack.push(type);
+                for (let i = 0; i < initial[type] - countWhite[type]; i++) eatenWhite.push(type);
+                for (let i = 0; i < initial[type] - countBlack[type]; i++) eatenBlack.push(type);
             }
-
             const pieceImg = (type, color) => {
                 const colorPrefix = color === 'w' ? 'w' : 'b';
                 const typeMap = { p: 'P', n: 'N', b: 'B', r: 'R', q: 'Q' };
-                const url = `${cdnPath}/${colorPrefix}${typeMap[type]}.png`;
-                return `<img src="${url}">`;
+                return `<img src="${cdnPath}/${colorPrefix}${typeMap[type]}.png">`;
             };
-
             const renderGrouped = (arr, color) => {
-                const order = ['q', 'r', 'b', 'n', 'p'];
-                const counts = {};
+                const order = ['q', 'r', 'b', 'n', 'p'], counts = {};
                 arr.forEach(t => counts[t] = (counts[t] || 0) + 1);
-                return order
-                    .filter(t => counts[t])
-                    .map(t => {
-                        const count = counts[t];
-                        const img = pieceImg(t, color);
-                        if (count > 1) {
-                            return `<span style="display:inline-flex; align-items:center;">${img}<span class="eaten-count">×${count}</span></span>`;
-                        }
-                        return img;
-                    })
-                    .join(' ');
+                return order.filter(t => counts[t]).map(t => {
+                    const img = pieceImg(t, color);
+                    return counts[t] > 1 ? `<span style="display:inline-flex;align-items:center;">${img}<span class="eaten-count">×${counts[t]}</span></span>` : img;
+                }).join(' ');
             };
-
             document.getElementById('eatenWhite').innerHTML = renderGrouped(eatenWhite, 'w');
             document.getElementById('eatenBlack').innerHTML = renderGrouped(eatenBlack, 'b');
         }
 
+        function initStockfish() {
+            if (!isBotMode) return;
+            stockfish = new Worker('https://cdn.jsdelivr.net/npm/stockfish@16.0.0/src/stockfish.js');
+            stockfish.onmessage = function(e) {
+                const msg = e.data;
+                if (typeof msg === 'string' && msg.startsWith('bestmove')) {
+                    const move = msg.split(' ')[1];
+                    const from = move.slice(0, 2), to = move.slice(2, 4);
+                    const m = game.move({ from, to, promotion: 'q' });
+                    if (m) { board.position(game.fen()); activeColor = game.turn(); updateTimersDisplay(); updateMovesLine(); updateMaterial(); }
+                }
+            };
+        }
+
+        function botMove() {
+            if (!stockfish || game.game_over()) return;
+            stockfish.postMessage('position fen ' + game.fen());
+            let depth = botLevel === 'easy' ? 2 : (botLevel === 'hard' ? 8 : 15);
+            stockfish.postMessage('go depth ' + depth);
+        }
+
         function resetGame() {
-            clearInterval(timerInterval);
-            timerInterval = null;
-            timeWhite = 600;
-            timeBlack = 600;
-            activeColor = 'w';
-            gameStarted = false;
-            game.reset();
-            board.start();
-            updateTimersDisplay();
-            updateMovesLine();
-            updateMaterial();
+            clearInterval(timerInterval); timerInterval = null;
+            timeWhite = 600; timeBlack = 600; activeColor = 'w'; gameStarted = false;
+            game.reset(); board.start();
+            updateTimersDisplay(); updateMovesLine(); updateMaterial();
         }
 
         const board = Chessboard('board', {
-            draggable: true,
-            position: 'start',
-            onDragStart: onDragStart,
-            onDrop: onDrop,
-            onSnapEnd: onSnapEnd,
-            pieceTheme: function(piece) {
-                return cdnPath + '/' + piece + '.png';
-            }
+            draggable: true, position: 'start',
+            onDragStart: onDragStart, onDrop: onDrop, onSnapEnd: onSnapEnd,
+            pieceTheme: piece => cdnPath + '/' + piece + '.png'
         });
-
         window.addEventListener('resize', board.resize);
 
-        updateTimersDisplay();
-        updateMovesLine();
-        updateMaterial();
+        if (isBotMode) {
+            document.getElementById('topName').textContent = 'Бот (' + botLevel + ')';
+            document.getElementById('bottomName').textContent = 'Ты (белые)';
+            initStockfish();
+        }
+
+        updateTimersDisplay(); updateMovesLine(); updateMaterial();
     </script>
 </body>
 </html>
