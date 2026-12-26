@@ -6,8 +6,36 @@
     <title>ChessRussia — Играть</title>
     <link rel="stylesheet" href="chessboard-1.0.0.min.css">
     <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #121212; color: #e0e0e0; margin: 0; padding: 10px; text-align: center; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #121212; color: #e0e0e0; margin: 0; padding: 60px 10px 10px; text-align: center; }
         .header-title { color: #81b64c; font-size: 20px; margin: 5px 0 10px; font-weight: bold; }
+
+        /* Верхние угловые кнопки */
+        .top-btn {
+            position: fixed; top: 12px; z-index: 1000;
+            width: 44px; height: 44px; border-radius: 8px;
+            background: #1e1e1e; border: 1px solid #444;
+            color: #aaa; font-size: 22px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .top-btn:hover { background: #333; color: #fff; }
+        .back-btn { left: 12px; }
+        .settings-btn { right: 12px; }
+
+        .settings-menu {
+            display: none; position: fixed; top: 62px; right: 12px; z-index: 1001;
+            background: #1e1e1e; border: 1px solid #444; border-radius: 8px;
+            overflow: hidden; min-width: 190px;
+        }
+        .settings-menu.show { display: block; }
+        .settings-menu button {
+            display: block; width: 100%; padding: 12px 16px; text-align: left;
+            background: #1e1e1e; color: #e0e0e0; border: none; border-bottom: 1px solid #333;
+            font-size: 15px; cursor: pointer; font-family: inherit;
+        }
+        .settings-menu button:last-child { border-bottom: none; }
+        .settings-menu button:hover { background: #333; }
+        .settings-menu button.danger { color: #e74c3c; }
+
         .player-row { display: flex; justify-content: space-between; align-items: center; background: #1e1e1e; border: 1px solid #2a2a2a; border-radius: 8px; padding: 8px 12px; margin: 6px auto; max-width: 480px; font-size: 14px; }
         .player-name { font-weight: bold; }
         .timer { background: #2a2a2a; color: #fff; padding: 5px 12px; border-radius: 6px; font-size: 18px; font-weight: bold; font-family: monospace; }
@@ -23,6 +51,17 @@
     </style>
 </head>
 <body>
+
+    <!-- Кнопка назад -->
+    <button class="top-btn back-btn" onclick="window.location.href='play.html'">←</button>
+
+    <!-- Кнопка настроек и меню -->
+    <button class="top-btn settings-btn" onclick="toggleSettingsMenu()">☰</button>
+    <div class="settings-menu" id="settingsMenu">
+        <button onclick="askDraw()">Предложить ничью</button>
+        <button class="danger" onclick="askResign()">Сдаться</button>
+    </div>
+
     <div class="header-title">♟ ChessRussia</div>
 
     <div class="player-row">
@@ -44,7 +83,6 @@
     </div>
 
     <button class="btn" onclick="resetGame()">Новая игра</button>
-    <a href="play.html" class="btn">Назад</a>
 
     <script src="jquery-3.6.0.min.js"></script>
     <script src="chessboard-1.0.0.min.js"></script>
@@ -70,6 +108,58 @@
         let myColor = 'w';
 
         const cdnPath = ['https:/', 'cdn.jsdelivr.net', 'gh', 'oakmac', 'chessboardjs@master', 'website', 'img', 'chesspieces', 'wikipedia'].join('/');
+
+        // --- Меню настроек ---
+        function toggleSettingsMenu() {
+            document.getElementById('settingsMenu').classList.toggle('show');
+        }
+        document.addEventListener('click', function(e) {
+            const menu = document.getElementById('settingsMenu');
+            const btn = document.querySelector('.settings-btn');
+            if (!menu.contains(e.target) && !btn.contains(e.target)) {
+                menu.classList.remove('show');
+            }
+        });
+
+        function askResign() {
+            if (game.game_over()) return;
+            document.getElementById('settingsMenu').classList.remove('show');
+            if (confirm('Вы уверены, что хотите сдаться? Это действие нельзя отменить.')) {
+                resign();
+            }
+        }
+
+        function askDraw() {
+            if (game.game_over()) return;
+            document.getElementById('settingsMenu').classList.remove('show');
+            if (confirm('Вы уверены, что хотите предложить ничью?')) {
+                offerDraw();
+            }
+        }
+
+        function resign() {
+            if (game.game_over()) return;
+            let msg;
+            if (onlineMode) {
+                msg = 'Соперник сдался! Победа ' + (myColor === 'w' ? 'чёрных' : 'белых');
+                if (conn) conn.send({ type: 'resign' });
+            } else {
+                msg = 'Ты сдался! Победа ' + (game.turn() === 'w' ? 'чёрных' : 'белых');
+            }
+            endGame(msg);
+        }
+
+        function offerDraw() {
+            if (game.game_over()) return;
+            if (onlineMode) {
+                if (conn) conn.send({ type: 'offerDraw' });
+                alert('Предложение ничьей отправлено сопернику');
+            } else {
+                if (confirm('Соперник согласен на ничью?')) {
+                    endGame('Ничья по соглашению сторон');
+                }
+            }
+        }
 
         function formatTime(sec) { const m = Math.floor(sec/60), s = sec%60; return m + ':' + (s<10?'0':'') + s; }
         function updateTimersDisplay() {
@@ -199,6 +289,19 @@
                             board.position(game.fen());
                             activeColor = game.turn();
                             updateTimersDisplay(); updateMovesLine(); updateMaterial(); checkGameOver();
+                        } else if (data.type === 'resign') {
+                            endGame('Соперник сдался! Победа ' + (myColor === 'w' ? 'белых' : 'чёрных'));
+                        } else if (data.type === 'offerDraw') {
+                            if (confirm('Соперник предлагает ничью. Вы согласны?')) {
+                                endGame('Ничья по соглашению сторон');
+                                if (conn) conn.send({ type: 'drawAccepted' });
+                            } else {
+                                if (conn) conn.send({ type: 'drawDeclined' });
+                            }
+                        } else if (data.type === 'drawAccepted') {
+                            endGame('Ничья по соглашению сторон');
+                        } else if (data.type === 'drawDeclined') {
+                            alert('Соперник отклонил предложение ничьей');
                         }
                     });
                 });
@@ -219,6 +322,19 @@
                             board.position(game.fen());
                             activeColor = game.turn();
                             updateTimersDisplay(); updateMovesLine(); updateMaterial(); checkGameOver();
+                        } else if (data.type === 'resign') {
+                            endGame('Соперник сдался! Победа ' + (myColor === 'w' ? 'белых' : 'чёрных'));
+                        } else if (data.type === 'offerDraw') {
+                            if (confirm('Соперник предлагает ничью. Вы согласны?')) {
+                                endGame('Ничья по соглашению сторон');
+                                if (conn) conn.send({ type: 'drawAccepted' });
+                            } else {
+                                if (conn) conn.send({ type: 'drawDeclined' });
+                            }
+                        } else if (data.type === 'drawAccepted') {
+                            endGame('Ничья по соглашению сторон');
+                        } else if (data.type === 'drawDeclined') {
+                            alert('Соперник отклонил предложение ничьей');
                         }
                     });
                 });
