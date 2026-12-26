@@ -37,6 +37,7 @@
 
         /* Редактор позиции */
         #editorPanel { display: none; margin: 15px auto; max-width: 480px; }
+
         .piece-palette {
             display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
             background: #1e1e1e; padding: 10px; border-radius: 8px; margin-bottom: 10px;
@@ -45,11 +46,28 @@
             width: 42px; height: 42px; border-radius: 6px;
             background: #2a2a2a; border: 2px solid transparent;
             cursor: pointer; display: flex; align-items: center; justify-content: center;
-            font-size: 28px; user-select: none;
+            user-select: none;
         }
         .palette-item.selected { border-color: #81b64c; }
         .palette-item img { width: 32px; height: 32px; }
         .palette-item.erase { color: #e74c3c; font-size: 20px; font-weight: bold; }
+
+        /* Своя доска для редактора */
+        #customBoard {
+            display: grid; grid-template-columns: repeat(8, 1fr);
+            width: 94vw; max-width: 480px; margin: 10px auto;
+            border: 2px solid #444; border-radius: 6px; overflow: hidden;
+        }
+        .sq {
+            aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+            cursor: pointer; user-select: none;
+        }
+        .sq.light { background: #f0d9b5; }
+        .sq.dark { background: #b58863; }
+        .sq img { width: 80%; height: 80%; pointer-events: none; }
+        .sq .coord {
+            position: absolute; font-size: 10px; color: #333; margin: 2px;
+        }
     </style>
 </head>
 <body>
@@ -59,13 +77,12 @@
         <button class="btn btn-secondary" onclick="toggleEditor()">Настроить позицию</button>
     </div>
 
-    <!-- Редактор позиции -->
     <div id="editorPanel">
         <div class="piece-palette" id="palette"></div>
-        <button class="btn" onclick="applyPosition()">Анализировать позицию</button>
+        <div id="customBoard"></div>
+        <button class="btn" onclick="analyzeCustom()">Анализировать позицию</button>
     </div>
 
-    <!-- Обычный анализ по PGN -->
     <textarea id="pgnInput" placeholder="Введи ходы партии (PGN), например: 1. e4 e5 2. Nf3 Nc6"></textarea>
     <button class="btn" onclick="analyzeGame()">Анализировать партию</button>
     <a href="index.html" class="btn">На главную</a>
@@ -88,48 +105,64 @@
 
         let board;
         let editorMode = false;
-        let selectedPiece = null; // например 'wK', 'bQ', null (ластик)
+        let selectedPiece = null;
 
-        const boardConfig = {
-            draggable: false,
-            position: 'start',
-            pieceTheme: piece => cdnPath + '/' + piece + '.png',
-            onDragStart: function() { return false; }
-        };
-
+        // доска для обычного анализа
         function initBoard(position) {
-            if (board) {
-                board.position(position || 'start');
-                return;
-            }
+            if (board) { board.position(position || 'start'); return; }
             board = Chessboard('board', {
                 draggable: false,
                 position: position || 'start',
                 pieceTheme: piece => cdnPath + '/' + piece + '.png'
             });
             window.addEventListener('resize', board.resize);
-
-            // Клик по полю в режиме редактора
-            document.getElementById('board').addEventListener('click', function(e) {
-                if (!editorMode) return;
-                const rect = this.getBoundingClientRect();
-                const x = e.clientX - rect.left;
-                const y = e.clientY - rect.top;
-                const sqSize = rect.width / 8;
-                const file = Math.floor(x / sqSize);
-                const rank = Math.floor(y / sqSize);
-                const files = ['a','b','c','d','e','f','g','h'];
-                const square = files[file] + (8 - rank);
-                if (files[file] && rank >= 0 && rank < 8) {
-                    board.remove(square);
-                    if (selectedPiece) {
-                        board.put(selectedPiece, square);
-                    }
-                }
-            });
         }
 
-        // Палитра фигур
+        // --- Редактор позиции (своя сетка) ---
+        let customPosition = {}; // { a1: 'wQ', ... }
+
+        function startCustomFromStart() {
+            customPosition = {};
+            const files = ['a','b','c','d','e','f','g','h'];
+            // начальная расстановка
+            const backRankW = ['R','N','B','Q','K','B','N','R'];
+            for (let i = 0; i < 8; i++) {
+                customPosition[files[i] + '1'] = 'w' + backRankW[i];
+                customPosition[files[i] + '2'] = 'wP';
+                customPosition[files[i] + '7'] = 'bP';
+                customPosition[files[i] + '8'] = 'b' + backRankW[i];
+            }
+            renderCustomBoard();
+        }
+
+        function renderCustomBoard() {
+            const container = document.getElementById('customBoard');
+            container.innerHTML = '';
+            const files = ['a','b','c','d','e','f','g','h'];
+            for (let rank = 8; rank >= 1; rank--) {
+                for (let f = 0; f < 8; f++) {
+                    const sq = files[f] + rank;
+                    const div = document.createElement('div');
+                    div.className = 'sq ' + ((rank + f) % 2 === 0 ? 'light' : 'dark');
+                    div.dataset.square = sq;
+                    if (customPosition[sq]) {
+                        const img = document.createElement('img');
+                        img.src = cdnPath + '/' + customPosition[sq] + '.png';
+                        div.appendChild(img);
+                    }
+                    div.onclick = () => {
+                        if (selectedPiece === null) {
+                            delete customPosition[sq];
+                        } else {
+                            customPosition[sq] = selectedPiece;
+                        }
+                        renderCustomBoard();
+                    };
+                    container.appendChild(div);
+                }
+            }
+        }
+
         function buildPalette() {
             const palette = document.getElementById('palette');
             palette.innerHTML = '';
@@ -152,7 +185,6 @@
                     palette.appendChild(div);
                 });
             });
-            // Ластик
             const eraser = document.createElement('div');
             eraser.className = 'palette-item erase';
             eraser.textContent = '✕';
@@ -170,52 +202,39 @@
             panel.style.display = editorMode ? 'block' : 'none';
             if (editorMode) {
                 buildPalette();
+                startCustomFromStart();
                 selectedPiece = null;
-                document.getElementById('result').innerHTML = 'Режим редактирования: выбери фигуру и кликни по клетке.';
             }
         }
 
-        function applyPosition() {
-            // Собираем позицию с доски
-            const position = board.position();
-            // Преобразуем в FEN (упрощённо через chess.js нельзя напрямую из-за невалидных позиций)
-            // Поэтому просто запускаем Stockfish на основе расположения фигур
-            let fenParts = [];
-            // простая конвертация объекта {a1: 'wQ', ...} в FEN
-            // Но проще: используем сам chessboard.js + ручной FEN
-            // Однако для нелегальных позиций Stockfish может отказаться.
-            // Всё равно попробуем стандартный FEN через текущую game (если позиция валидна)
-            // Или передадим "position fen ..." с явным FEN.
-            const fen = boardToFen(position);
-            startEngineAnalysis(fen);
-        }
-
-        function boardToFen(position) {
+        function customPositionToFen() {
             const files = ['a','b','c','d','e','f','g','h'];
             let fen = '';
             for (let rank = 8; rank >= 1; rank--) {
                 let empty = 0;
                 for (let f = 0; f < 8; f++) {
                     const sq = files[f] + rank;
-                    const piece = position[sq];
+                    const piece = customPosition[sq];
                     if (!piece) {
                         empty++;
                     } else {
                         if (empty > 0) { fen += empty; empty = 0; }
-                        const color = piece[0] === 'w' ? 'W' : 'B';
                         const type = piece[1].toUpperCase();
-                        // В FEN белые — заглавные, чёрные — строчные
                         fen += piece[0] === 'w' ? type : type.toLowerCase();
                     }
                 }
                 if (empty > 0) fen += empty;
                 if (rank > 1) fen += '/';
             }
-            // Добавляем простые хвосты: ход белых, рокировки нет, взятие на проходе нет
-            fen += ' w - - 0 1';
-            return fen;
+            return fen + ' w - - 0 1';
         }
 
+        function analyzeCustom() {
+            const fen = customPositionToFen();
+            startEngineAnalysis(fen);
+        }
+
+        // --- Анализ через Stockfish ---
         let stockfish = null;
         function initEngine(callback) {
             if (stockfish) { callback(); return; }
@@ -239,7 +258,6 @@
                         `Оценка: <span>мат в ${Math.abs(mate)}</span><br>` +
                         `Лучший ход: <span id="bestMove">считается...</span>`;
                 }
-
                 if (msg.startsWith('bestmove')) {
                     const best = msg.split(' ')[1];
                     const bmEl = document.getElementById('bestMove');
