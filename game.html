@@ -148,7 +148,7 @@
 
         function initStockfish() {
             if (!isBotMode) return;
-            stockfish = new Worker('https://cdn.jsdelivr.net/npm/stockfish@16.0.0/src/stockfish.js');
+            stockfish = new Worker('stockfish-19-lite-single.js');
             stockfish.onmessage = function(e) {
                 const msg = e.data;
                 if (typeof msg === 'string' && msg.startsWith('bestmove')) {
