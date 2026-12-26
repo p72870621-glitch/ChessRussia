@@ -19,6 +19,7 @@
         .eaten-count { color: #81b64c; font-weight: bold; margin-right: 6px; font-size: 13px; }
         .btn { display: inline-block; background: #81b64c; color: #000; text-decoration: none; padding: 12px 22px; border-radius: 6px; font-weight: bold; margin: 6px; border: none; cursor: pointer; font-size: 16px; }
         .btn:hover { background: #6a9c3a; }
+        #gameOverBox { display: none; margin: 10px auto; }
     </style>
 </head>
 <body>
@@ -31,9 +32,11 @@
     <div class="eaten-bar" id="eatenWhite"></div>
     <div class="moves-line" id="movesLine">Ходы: —</div>
     <div id="board"></div>
-    <div id="gameOverBox" style="display:none; margin:10px auto;">
-    <button class="btn" onclick="window.location.href='analyze.html'">Анализировать партию</button>
-</div>
+
+    <div id="gameOverBox">
+        <button class="btn" onclick="window.location.href='analyze.html'">Анализировать партию</button>
+    </div>
+
     <div class="eaten-bar" id="eatenBlack"></div>
     <div class="player-row">
         <span class="player-name" id="bottomName">Ты</span>
@@ -52,7 +55,7 @@
     <script>
         const params = new URLSearchParams(window.location.search);
         const botLevel = params.get('bot');
-        const onlineMode = params.get('online'); // host / join
+        const onlineMode = params.get('online');
         const roomId = params.get('room');
         const isBotMode = !!botLevel;
 
@@ -61,7 +64,7 @@
         let timeWhite = 600, timeBlack = 600;
         let activeColor = 'w';
         let gameStarted = false;
-        let timerAllowed = !onlineMode; // в онлайне таймер запрещён до соединения
+        let timerAllowed = !onlineMode;
         let stockfish = null;
         let peer = null, conn = null;
         let myColor = 'w';
@@ -84,10 +87,20 @@
                 updateTimersDisplay();
             }, 1000);
         }
-        function endGame(msg) { clearInterval(timerInterval); timerInterval = null; document.getElementById('movesLine').textContent = msg; }
-
+        function endGame(msg) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            document.getElementById('movesLine').textContent = msg;
             document.getElementById('gameOverBox').style.display = 'block';
-        
+        }
+
+        function checkGameOver() {
+            if (game.game_over()) {
+                if (game.in_checkmate()) endGame('Мат! Победа ' + (game.turn() === 'w' ? 'чёрных' : 'белых'));
+                else if (game.in_draw()) endGame('Ничья!');
+            }
+        }
+
         function onDragStart(source, piece) {
             if (game.game_over()) return false;
             if (isBotMode && game.turn() === 'b') return false;
@@ -101,6 +114,7 @@
             if (!gameStarted && timerAllowed) { gameStarted = true; startTimer(); }
             activeColor = game.turn();
             updateTimersDisplay(); updateMovesLine(); updateMaterial();
+            checkGameOver();
             if (onlineMode && conn) conn.send({ type: 'move', fen: game.fen() });
             if (isBotMode && game.turn() === 'b' && !game.game_over()) setTimeout(botMove, 500);
         }
@@ -153,7 +167,7 @@
                     const move = msg.split(' ')[1];
                     const from = move.slice(0,2), to = move.slice(2,4);
                     const m = game.move({from, to, promotion: 'q'});
-                    if (m) { board.position(game.fen()); activeColor = game.turn(); updateTimersDisplay(); updateMovesLine(); updateMaterial(); }
+                    if (m) { board.position(game.fen()); activeColor = game.turn(); updateTimersDisplay(); updateMovesLine(); updateMaterial(); checkGameOver(); }
                 }
             };
         }
@@ -184,7 +198,7 @@
                             game.load(data.fen);
                             board.position(game.fen());
                             activeColor = game.turn();
-                            updateTimersDisplay(); updateMovesLine(); updateMaterial();
+                            updateTimersDisplay(); updateMovesLine(); updateMaterial(); checkGameOver();
                         }
                     });
                 });
@@ -204,7 +218,7 @@
                             game.load(data.fen);
                             board.position(game.fen());
                             activeColor = game.turn();
-                            updateTimersDisplay(); updateMovesLine(); updateMaterial();
+                            updateTimersDisplay(); updateMovesLine(); updateMaterial(); checkGameOver();
                         }
                     });
                 });
@@ -215,6 +229,7 @@
             clearInterval(timerInterval); timerInterval = null;
             timeWhite = 600; timeBlack = 600; activeColor = 'w'; gameStarted = false;
             game.reset(); board.start();
+            document.getElementById('gameOverBox').style.display = 'none';
             updateTimersDisplay(); updateMovesLine(); updateMaterial();
         }
 
