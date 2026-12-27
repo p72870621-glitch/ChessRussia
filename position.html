@@ -15,6 +15,18 @@
         }
         .btn:hover { background: #6a9c3a; }
 
+        .fen-input {
+            display: flex; gap: 8px; max-width: 480px; margin: 10px auto;
+        }
+        .fen-input input {
+            flex: 1; padding: 10px; border-radius: 6px; border: 1px solid #333;
+            background: #1e1e1e; color: #fff; font-size: 14px; font-family: monospace;
+        }
+        .fen-input button {
+            background: #81b64c; color: #000; border: none; padding: 10px 16px;
+            border-radius: 6px; font-weight: bold; cursor: pointer;
+        }
+
         .piece-palette {
             display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
             background: #1e1e1e; padding: 10px; border-radius: 8px; margin: 10px auto;
@@ -47,11 +59,16 @@
 <body>
     <h1>♟ Редактор позиции</h1>
 
+    <div class="fen-input">
+        <input id="fenInput" placeholder="Вставь FEN сюда...">
+        <button onclick="loadFen()">Загрузить</button>
+    </div>
+
     <div class="piece-palette" id="palette"></div>
     <div id="customBoard"></div>
 
     <button class="btn" onclick="analyzeCustom()">Анализировать позицию</button>
-        <button class="btn" onclick="playAgainstBot()">Играть против Stockfish</button>
+    <button class="btn" onclick="playAgainstBot()">Играть против Stockfish</button>
     <a href="analyze.html" class="btn">Назад к анализу</a>
 
     <script>
@@ -156,19 +173,49 @@
             return fen + ' w - - 0 1';
         }
 
+        function loadFen() {
+            const fen = document.getElementById('fenInput').value.trim();
+            if (!fen) { alert('Вставь FEN!'); return; }
+
+            const parts = fen.split(' ');
+            const rows = parts[0].split('/');
+            if (rows.length !== 8) { alert('Некорректный FEN!'); return; }
+
+            customPosition = {};
+            const files = ['a','b','c','d','e','f','g','h'];
+
+            for (let r = 0; r < 8; r++) {
+                const rank = 8 - r;
+                let f = 0;
+                for (let ch of rows[r]) {
+                    if (/\d/.test(ch)) {
+                        f += parseInt(ch, 10);
+                    } else {
+                        const color = ch === ch.toUpperCase() ? 'w' : 'b';
+                        const type = ch.toUpperCase();
+                        const sq = files[f] + rank;
+                        customPosition[sq] = color + type;
+                        f++;
+                    }
+                }
+            }
+            renderCustomBoard();
+        }
+
         function analyzeCustom() {
             const fen = customPositionToFen();
             localStorage.setItem('fenToAnalyze', fen);
             window.location.href = 'analyze.html';
         }
 
-        buildPalette();
-        startCustomFromStart();
-                function playAgainstBot() {
+        function playAgainstBot() {
             const fen = customPositionToFen();
             localStorage.setItem('customFen', fen);
             window.location.href = 'game.html?bot=impossible&custom=1';
         }
+
+        buildPalette();
+        startCustomFromStart();
     </script>
 </body>
 </html>
