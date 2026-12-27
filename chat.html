@@ -5,40 +5,50 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ChessRussia — Чат</title>
     <style>
-        body { font-family: sans-serif; background: #121212; color: #e0e0e0; margin: 0; padding: 15px; }
-        h1 { color: #81b64c; text-align: center; }
-        #messages { height: 60vh; overflow-y: auto; background: #1e1e1e; border: 1px solid #2a2a2a; border-radius: 8px; padding: 10px; margin-bottom: 10px; }
-        .msg { margin-bottom: 8px; font-size: 14px; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #121212; color: #e0e0e0; margin: 0; padding: 15px; }
+        h1 { color: #81b64c; text-align: center; font-size: 22px; }
+        #messages {
+            height: 60vh; overflow-y: auto; background: #1e1e1e;
+            border: 1px solid #2a2a2a; border-radius: 8px; padding: 10px; margin-bottom: 10px;
+        }
+        .msg { margin-bottom: 8px; font-size: 14px; word-break: break-word; }
         .msg b { color: #81b64c; }
+        .msg .time { color: #666; font-size: 11px; margin-left: 5px; }
         .input-row { display: flex; gap: 8px; }
-        input { flex: 1; padding: 12px; border-radius: 6px; border: 1px solid #333; background: #1e1e1e; color: #fff; font-size: 16px; }
-        button { background: #81b64c; color: #000; border: none; padding: 12px 18px; border-radius: 6px; font-weight: bold; font-size: 16px; cursor: pointer; }
+        input {
+            flex: 1; padding: 12px; border-radius: 6px; border: 1px solid #333;
+            background: #1e1e1e; color: #fff; font-size: 16px;
+        }
+        button {
+            background: #81b64c; color: #000; border: none;
+            padding: 12px 18px; border-radius: 6px; font-weight: bold; font-size: 16px; cursor: pointer;
+        }
         button:hover { background: #6a9c3a; }
-        .back { display: block; text-align: center; margin-top: 15px; color: #aaa; }
+        .back { display: block; text-align: center; margin-top: 15px; color: #aaa; text-decoration: underline; font-size: 14px; }
     </style>
 </head>
 <body>
     <h1>♟ Чат ChessRussia</h1>
     <div id="messages"></div>
     <div class="input-row">
-        <input id="nameInput" placeholder="Твоё имя" style="max-width:120px;">
-        <input id="msgInput" placeholder="Напиши сообщение...">
-        <button onclick="sendMessage()">Отправить</button>
+        <input id="nameInput" placeholder="Имя" style="max-width:100px;">
+        <input id="msgInput" placeholder="Сообщение...">
+        <button onclick="sendMessage()">→</button>
     </div>
     <a class="back" href="index.html">← На главную</a>
 
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
     <script>
-        // ВСТАВЬ СВОИ КЛЮЧИ ИЗ FIREBASE СЮДА:
         const firebaseConfig = {
-            apiKey: "ТВОЙ_API_KEY",
-            authDomain: "ТВОЙ_AUTH_DOMAIN",
-            databaseURL: "ТВОЙ_DATABASE_URL",
-            projectId: "ТВОЙ_PROJECT_ID",
-            storageBucket: "ТВОЙ_STORAGE_BUCKET",
-            messagingSenderId: "ТВОЙ_SENDER_ID",
-            appId: "ТВОЙ_APP_ID"
+            apiKey: "AIzaSyDz02zTryppJbr8jFC0YYnHi4wJmgoi-Sw",
+            authDomain: "chessrussia-cbfd0.firebaseapp.com",
+            databaseURL: "https://chessrussia-cbfd0-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "chessrussia-cbfd0",
+            storageBucket: "chessrussia-cbfd0.firebasestorage.app",
+            messagingSenderId: "185423968191",
+            appId: "1:185423968191:web:317b14028445c6cb25d30a",
+            measurementId: "G-NQSMK1YCM0"
         };
 
         firebase.initializeApp(firebaseConfig);
@@ -48,11 +58,16 @@
             const msg = snap.val();
             const div = document.createElement('div');
             div.className = 'msg';
-            div.innerHTML = `<b>${msg.name || 'Аноним'}:</b> ${msg.text}`;
+            const time = msg.time ? new Date(msg.time).toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'}) : '';
+            div.innerHTML = `<b>${escapeHtml(msg.name || 'Аноним')}:</b> ${escapeHtml(msg.text)} <span class="time">${time}</span>`;
             const box = document.getElementById('messages');
             box.appendChild(div);
             box.scrollTop = box.scrollHeight;
         });
+
+        function escapeHtml(str) {
+            return str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+        }
 
         function sendMessage() {
             const name = document.getElementById('nameInput').value.trim() || 'Аноним';
@@ -61,6 +76,10 @@
             db.push({ name, text, time: Date.now() });
             document.getElementById('msgInput').value = '';
         }
+
+        document.getElementById('msgInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') sendMessage();
+        });
     </script>
 </body>
 </html>
