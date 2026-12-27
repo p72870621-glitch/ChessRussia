@@ -3,12 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ChessRussia — Анализ партии</title>
+    <title>ChessRussia — Глубокий анализ партии</title>
     <link rel="stylesheet" href="chessboard-1.0.0.min.css">
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #121212; color: #e0e0e0; margin: 0; padding: 15px; text-align: center; }
         h1 { color: #81b64c; font-size: 24px; }
-
         .btn {
             display: inline-block; background: #81b64c; color: #000;
             text-decoration: none; padding: 12px 20px; border-radius: 6px;
@@ -19,14 +18,31 @@
         .btn-secondary { background: #2a2a2a; color: #e0e0e0; border: 1px solid #444; }
         .btn-secondary:hover { background: #3a3a3a; }
 
-        #board { width: 94vw; max-width: 480px; margin: 10px auto; touch-action: none; }
-
         textarea {
             width: 92vw; max-width: 480px; height: 80px;
             background: #1e1e1e; color: #fff; border: 1px solid #333;
             border-radius: 8px; padding: 10px; font-size: 14px; font-family: monospace;
             margin: 8px auto; display: block;
         }
+
+        #board { width: 94vw; max-width: 480px; margin: 10px auto; touch-action: none; }
+
+        .move-list {
+            max-width: 480px; margin: 10px auto; background: #1e1e1e;
+            border: 1px solid #2a2a2a; border-radius: 8px;
+            max-height: 260px; overflow-y: auto; text-align: left;
+            font-size: 14px; font-family: monospace;
+        }
+        .move-row {
+            padding: 6px 10px; border-bottom: 1px solid #2a2a2a;
+            cursor: pointer; display: flex; justify-content: space-between;
+        }
+        .move-row:hover { background: #2a2a2a; }
+        .move-row.active { background: #3a4a2a; }
+        .move-eval { font-weight: bold; }
+        .eval-good { color: #81b64c; }
+        .eval-bad { color: #e74c3c; }
+        .eval-mid { color: #f1c40f; }
 
         .info {
             background: #1e1e1e; border: 1px solid #2a2a2a; border-radius: 8px;
@@ -37,7 +53,7 @@
     </style>
 </head>
 <body>
-    <h1>♟ Анализ партии</h1>
+    <h1>♟ Глубокий анализ партии</h1>
 
     <div>
         <a href="position.html" class="btn btn-secondary">Настроить позицию</a>
@@ -53,6 +69,8 @@
         Оценка: <span>—</span><br>
         Лучший ход: <span>—</span>
     </div>
+
+    <div class="move-list" id="moveList"></div>
 
     <script src="jquery-3.6.0.min.js"></script>
     <script src="chessboard-1.0.0.min.js"></script>
@@ -75,6 +93,10 @@
         }
 
         let stockfish = null;
+        let analysisQueue = [];
+        let currentAnalysisIndex = 0;
+        let moveEvals = [];
+
         function initEngine(callback) {
             if (stockfish) { callback(); return; }
             stockfish = new Worker('stockfish-19-lite-single.js');
@@ -85,10 +107,11 @@
                 const scoreMatch = msg.match(/score cp (-?\d+)/);
                 if (scoreMatch) {
                     const cp = parseInt(scoreMatch[1], 10) / 100;
-                    const evalText = cp > 0 ? '+' + cp.toFixed(2) + ' (белые)' : cp.toFixed(2) + ' (чёрные)';
+                    const evalText = cp > 0 ? '+' + cp.toFixed(2) : cp.toFixed(2);
                     document.getElementById('result').innerHTML =
                         `Оценка: <span>${evalText}</span><br>` +
                         `Лучший ход: <span id="bestMove">считается...</span>`;
+                    lastEval = cp;
                 }
                 const mateMatch = msg.match(/score mate (-?\d+)/);
                 if (mateMatch) {
@@ -96,21 +119,36 @@
                     document.getElementById('result').innerHTML =
                         `Оценка: <span>мат в ${Math.abs(mate)}</span><br>` +
                         `Лучший ход: <span id="bestMove">считается...</span>`;
+                    lastEval = mate > 0 ? 100 : -100;
                 }
                 if (msg.startsWith('bestmove')) {
                     const best = msg.split(' ')[1];
                     const bmEl = document.getElementById('bestMove');
                     if (bmEl) bmEl.textContent = best;
+                    finishCurrentAnalysis(best);
                 }
             };
             callback();
         }
 
-        function startEngineAnalysis(fen) {
-            initEngine(() => {
-                stockfish.postMessage('position fen ' + fen);
-                stockfish.postMessage('go depth 12');
-            });
+        let lastEval = 0;
+
+        function finishCurrentAnalysis(bestMove) {
+            if (currentAnalysisIndex < analysisQueue.length) {
+                moveEvals[currentAnalysisIndex] = { eval: lastEval, best: bestMove };
+                renderMoveList();
+                currentAnalysisIndex++;
+                analyzeNext();
+            } else {
+                renderMoveList();
+            }
+        }
+
+        function analyzeNext() {
+            if (currentAnalysisIndex >= analysisQueue.length) return;
+            const fen = analysisQueue[currentAnalysisIndex];
+            stockfish.postMessage('position fen ' + fen);
+            stockfish.postMessage('go depth 12');
         }
 
         function analyzeGame() {
@@ -127,8 +165,52 @@
                     try { game.move(mv); } catch (err) { console.warn('Skip move:', mv); }
                 }
             }
+
             board.position(game.fen());
-            startEngineAnalysis(game.fen());
+
+            // Собираем все позиции после каждого хода
+            const history = game.history({ verbose: true });
+            analysisQueue = [];
+            moveEvals = [];
+            currentAnalysisIndex = 0;
+
+            const tempGame = new Chess();
+            for (let i = 0; i < history.length; i++) {
+                tempGame.move(history[i]);
+                analysisQueue.push(tempGame.fen());
+            }
+
+            renderMoveList();
+
+            initEngine(() => {
+                analyzeNext();
+            });
+        }
+
+        function renderMoveList() {
+            const container = document.getElementById('moveList');
+            container.innerHTML = '';
+            const history = game.history();
+            for (let i = 0; i < history.length; i++) {
+                const num = Math.floor(i / 2) + 1;
+                const isWhite = i % 2 === 0;
+                const row = document.createElement('div');
+                row.className = 'move-row';
+                row.innerHTML = `<span>${isWhite ? num + '. ' : ''}${history[i]}</span><span class="move-eval"></span>`;
+                const evalSpan = row.querySelector('.move-eval');
+                if (moveEvals[i]) {
+                    const ev = moveEvals[i].eval;
+                    evalSpan.textContent = ev > 0 ? '+' + ev.toFixed(2) : ev.toFixed(2);
+                    evalSpan.className = 'move-eval ' + (Math.abs(ev) > 1 ? 'eval-good' : (Math.abs(ev) > 0.5 ? 'eval-mid' : 'eval-bad'));
+                }
+                row.onclick = () => {
+                    // Показать позицию после этого хода
+                    const tempGame = new Chess();
+                    for (let j = 0; j <= i; j++) tempGame.move(history[j]);
+                    board.position(tempGame.fen());
+                };
+                container.appendChild(row);
+            }
         }
 
         initBoard('start');
@@ -136,7 +218,8 @@
         window.addEventListener('load', () => {
             const savedFen = localStorage.getItem('fenToAnalyze');
             if (savedFen) {
-                startEngineAnalysis(savedFen);
+                // Для кастомной позиции можно просто показать её
+                board.position(savedFen);
                 localStorage.removeItem('fenToAnalyze');
             }
             const savedPgn = localStorage.getItem('pgnToAnalyze');
