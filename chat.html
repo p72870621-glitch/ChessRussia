@@ -69,7 +69,6 @@
             return str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
         }
 
-                // Загружаем сохранённое имя при открытии
         window.addEventListener('load', () => {
             const savedName = localStorage.getItem('chatName');
             if (savedName) {
@@ -79,7 +78,7 @@
 
         function sendMessage() {
             const name = document.getElementById('nameInput').value.trim() || 'Аноним';
-            localStorage.setItem('chatName', name); // сохраняем имя
+            localStorage.setItem('chatName', name);
             const text = document.getElementById('msgInput').value.trim();
             if (!text) return;
             db.push({ name, text, time: Date.now() });
