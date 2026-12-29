@@ -109,25 +109,30 @@
             text-align: center;
             padding: 10px;
             background: #1a1a1a;
-        }
+        }body { padding-bottom: 95px; }
+header h1 span { color: #e0e0e0; }
+.sub-tabs { display: flex; justify-content: center; gap: 8px; padding: 14px 15px 4px; max-width: 800px; margin: 0 auto; }
+.sub-tabs button { flex: 1; max-width: 140px; color: var(--text); padding: 8px 12px; border-radius: 20px; background: var(--card); font-size: 13px; border: 1px solid #333; cursor: pointer; font-family: inherit; }
+.sub-tabs button.active { background: var(--accent); color: #000; border-color: var(--accent); font-weight: bold; }
+.bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #161616; border-top: 1px solid #2a2a2a; display: flex; justify-content: space-around; align-items: center; padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); z-index: 9999; }
+.bottom-nav a { display: flex; flex-direction: column; align-items: center; text-decoration: none; color: #888; font-size: 11px; gap: 4px; }
+.bottom-nav a.active { color: var(--accent); }
+
     </style>
 </head>
 <body>
 
 <header>
-    <h1>♟ ChessRussia</h1>
+    <h1><span>♟</span> ChessRussia</h1>
     <p>Русскоязычное шахматное сообщество: задачи, дебюты, разборы</p>
 </header>
 
-<nav>
-    <button onclick="showTab('tasks')" id="btn-tasks">Задачи дня</button>
+<div class="sub-tabs">
+    <button onclick="showTab('tasks')" id="btn-tasks" class="active">Задачи дня</button>
     <button onclick="showTab('openings')" id="btn-openings">Дебюты</button>
     <button onclick="showTab('about')" id="btn-about">О проекте</button>
-    <button onclick="window.location.href='play.html'">Играть</button>
-    <button onclick="window.location.href='chat.html'">Чат</button>
-    <button onclick="window.location.href='analyze.html'">Анализ</button>
-    <a href="https://www.reddit.com/r/ChessRussia/" target="_blank">Reddit</a>
-</nav>
+</div>
+
 
 <main>
     <!-- ВКЛАДКА ЗАДАЧИ -->
@@ -602,5 +607,27 @@ function googleTranslateElementInit() {
 </script>
 <script data-goatcounter="https://chess-all.goatcounter.com/count"
         async src="//gc.zgo.at/count.js"></script>
+        <nav class="bottom-nav">
+    <a href="index.html" class="active">
+        <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" fill="none" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>Главная</span>
+    </a>
+    <a href="play.html">
+        <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" fill="none" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>
+        <span>Играть</span>
+    </a>
+    <a href="analyze.html">
+        <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" fill="none" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <span>Анализ</span>
+    </a>
+    <a href="chat.html">
+        <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" fill="none" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>Чат</span>
+    </a>
+    <a href="https://reddit.com" target="_blank">
+        <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" fill="none" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+        <span>Reddit</span>
+    </a>
+</nav>
 </body>
 </html>
