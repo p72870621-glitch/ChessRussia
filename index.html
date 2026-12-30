@@ -630,66 +630,39 @@ function googleTranslateElementInit() {
         <span>Reddit</span>
     </a>
 </nav>
+<link rel="stylesheet" href="chessboard-1.0.0.min.css">
+<script src="jquery-3.6.0.min.js"></script>
 <script src="chess.min.js"></script>
+<script src="chessboard-1.0.0.min.js"></script>
+
 <script>
-(function() {
-    const fen = '1r5k/R2Q2p1/R2B1b1p/5bNP/3n4/1P1P2p1/N1P1n3/1K5B b - - 0 1';
-    const game = new Chess(fen);
-    const icons = {
-        r:'♜', n:'♞', b:'♝', q:'♛', k:'♚', p:'♟',
-        R:'♖', N:'♘', B:'♗', Q:'♕', K:'♔', P:'♙'
-    };
-    const boardEl = document.getElementById('daily-board');
-    boardEl.style.display = 'grid';
-    boardEl.style.gridTemplateColumns = 'repeat(8, 1fr)';
-    boardEl.style.aspectRatio = '1';
-    boardEl.style.borderRadius = '6px';
-    boardEl.style.overflow = 'hidden';
-    boardEl.style.userSelect = 'none';
+    const cdnPath = ['https:/', 'cdn.jsdelivr.net', 'gh', 'oakmac', 'chessboardjs@master', 'website', 'img', 'chesspieces', 'wikipedia'].join('/');
+    const dailyFen = '1r5k/R2Q2p1/R2B1b1p/5bNP/3n4/1P1P2p1/N1P1n3/1K5B b - - 0 1';
+    const dailyGame = new Chess(dailyFen);
 
-    let selected = null;
-    const files = ['h','g','f','e','d','c','b','a'];
-    const ranks = ['1','2','3','4','5','6','7','8'];
-
-    function draw() {
-        boardEl.innerHTML = '';
-        const pos = game.board();
-        for (let r = 0; r < 8; r++) {
-            for (let c = 0; c < 8; c++) {
-                const sq = files[c] + ranks[r];
-                const piece = pos[7 - r][7 - c];
-                const cell = document.createElement('div');
-                const dark = (r + c) % 2 === 1;
-                cell.style.background = (selected === sq) ? '#baca44' : (dark ? '#769656' : '#eeeed2');
-                cell.style.display = 'flex';
-                cell.style.alignItems = 'center';
-                cell.style.justifyContent = 'center';
-                cell.style.fontSize = 'clamp(22px, 7vw, 34px)';
-                cell.style.cursor = 'pointer';
-
-                if (piece) {
-                    const key = piece.color === 'w' ? piece.type.toUpperCase() : piece.type;
-                    cell.textContent = icons[key];
-                    cell.style.color = piece.color === 'w' ? '#fff' : '#111';
-                    cell.style.textShadow = piece.color === 'w' ? '0 0 3px #000' : 'none';
-                }
-
-                cell.onclick = () => {
-                    if (selected) {
-                        game.move({ from: selected, to: sq, promotion: 'q' });
-                        selected = null;
-                    } else if (piece && piece.color === game.turn()) {
-                        selected = sq;
-                    }
-                    draw();
-                };
-                boardEl.appendChild(cell);
+    const dailyBoard = Chessboard('daily-board', {
+        draggable: true,
+        position: '1r5k/R2Q2p1/R2B1b1p/5bNP/3n4/1P1P2p1/N1P1n3/1K5B',
+        orientation: 'black',
+        pieceTheme: piece => cdnPath + '/' + piece + '.png',
+        onDragStart: function(source, piece) {
+            if (dailyGame.game_over()) return false;
+            if ((dailyGame.turn() === 'w' && piece.search(/^b/) !== -1) ||
+                (dailyGame.turn() === 'b' && piece.search(/^w/) !== -1)) {
+                return false;
             }
+        },
+        onDrop: function(source, target) {
+            const move = dailyGame.move({ from: source, to: target, promotion: 'q' });
+            if (move === null) return 'snapback';
+        },
+        onSnapEnd: function() {
+            dailyBoard.position(dailyGame.fen());
         }
-    }
-    draw();
-})();
+    });
+    window.addEventListener('resize', dailyBoard.resize);
 </script>
+
 
 </body>
 </html>
