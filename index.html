@@ -636,7 +636,6 @@ function googleTranslateElementInit() {
         draggable: true,
         position: '1r5k/R2Q2p1/R2B1b1p/5bNP/3n4/1P1P2p1/N1P1n3/1K5B',
         orientation: 'black',
-        pieceTheme: 'ПУТЬ_ИЗ_ВАШЕГО_PLAY_HTML',
         onDrop: function(source, target) {
             const move = dailyGame.move({ from: source, to: target, promotion: 'q' });
             if (move === null) return 'snapback';
